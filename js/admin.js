@@ -194,6 +194,31 @@
     else if (state.tab === "inbox") renderInboxTab();
   }
 
+  // 將本機上傳圖片自動縮放壓縮為輕量高畫質 JPEG DataURL（免額外圖床，直存 Supabase 並全站顯示）
+  function compressImageFile(file, maxW = 960, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("讀取圖片失敗"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("無法解析圖片格式"));
+        img.onload = () => {
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function openEditModal(eventId) {
     const ev = state.allEvents.find((e) => e.id === eventId);
     if (!ev) return;
@@ -207,6 +232,18 @@
     $("edMapsUrl").value = ev.mapsUrl || "";
     $("edCustomCrowd").value = ev.customCrowdText || "";
     $("edImage").value = ev.image || "";
+    const fileInp = $("edImageFile");
+    if (fileInp) fileInp.value = "";
+    const prev = $("edImagePreview");
+    if (prev) {
+      if (ev.image) {
+        prev.src = ev.image;
+        prev.classList.remove("hidden");
+      } else {
+        prev.removeAttribute("src");
+        prev.classList.add("hidden");
+      }
+    }
     $("edUrl").value = ev.url || "";
     $("edSummary").value = ev.summary || "";
     $("edHidden").checked = Boolean(ev.hidden);
@@ -413,6 +450,40 @@
       renderActiveTab();
       showToast("活動修改已儲存，前台立即生效！");
     });
+
+    const edFile = $("edImageFile");
+    if (edFile) {
+      edFile.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          showToast("正在壓縮優化照片…");
+          const dataUrl = await compressImageFile(file);
+          $("edImage").value = dataUrl;
+          const prev = $("edImagePreview");
+          if (prev) { prev.src = dataUrl; prev.classList.remove("hidden"); }
+          showToast("照片已就緒！按下方「💾 儲存修改」立即上線");
+        } catch {
+          showToast("照片讀取失敗，請換一張 JPG / PNG 圖片");
+        }
+      });
+    }
+
+    const neFile = $("neImageFile");
+    if (neFile) {
+      neFile.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          showToast("正在壓縮優化照片…");
+          const dataUrl = await compressImageFile(file);
+          $("neImage").value = dataUrl;
+          showToast("照片已就緒！按「立即發布到前台」即可上線");
+        } catch {
+          showToast("照片讀取失敗，請換一張 JPG / PNG 圖片");
+        }
+      });
+    }
 
     $("btnResetOverride").addEventListener("click", () => {
       const id = $("edId").value;

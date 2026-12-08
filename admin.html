@@ -94,7 +94,11 @@
           <input id="neAddress" type="text" placeholder="完整地址（例如：台北市中正區八德路一段1號）" />
           <input id="nePrice" type="text" placeholder="票價（例如：免費入場 / NT$ 350）" />
           <input id="neOrganizer" type="text" placeholder="主辦單位" />
-          <input id="neImage" class="full" type="url" placeholder="主視覺海報圖片網址 (https://...)" />
+          <div class="full" style="display:flex;flex-direction:column;gap:6px;">
+            <span class="meta-label">主視覺海報（可貼網址，或直接上傳本機照片）</span>
+            <input id="neImage" type="text" placeholder="圖片網址 (https://... 或 ./assets/...)，或點下方直接上傳" />
+            <input id="neImageFile" type="file" accept="image/*" />
+          </div>
           <input id="neUrl" class="full" type="url" placeholder="官方網站／售票連結 (https://...)" />
           <textarea id="neSummary" class="full" rows="3" placeholder="活動簡介"></textarea>
           <div class="full" style="display:flex;gap:8px;">
@@ -137,7 +141,11 @@
           <label class="full"><span class="meta-label">地址（修改後 Google Maps 導航立即同步）</span><input id="edAddress" type="text" /></label>
           <label class="full"><span class="meta-label">Google Maps 專屬導航連結（選填，留空則自動依上方地址導航）</span><input id="edMapsUrl" type="url" placeholder="https://maps.app.goo.gl/..." /></label>
           <label class="full"><span class="meta-label">預估單日人潮（選填；自主刊登留空則不顯示，填寫後優先顯示）</span><input id="edCustomCrowd" type="text" placeholder="例如：約 20 人/日（預估人數 僅供參考）" /></label>
-          <label class="full"><span class="meta-label">主視覺圖片網址</span><input id="edImage" type="url" /></label>
+          <label class="full"><span class="meta-label">主視覺圖片（可貼網址，或直接從本機／手機上傳照片）</span><input id="edImage" type="text" placeholder="https://... 或 ./assets/... 或下方直接選照片" /></label>
+          <div class="full" style="display:flex;flex-direction:column;gap:8px;">
+            <input id="edImageFile" type="file" accept="image/*" />
+            <img id="edImagePreview" class="hidden" alt="主視覺預覽" style="max-height:150px;width:auto;max-width:100%;object-fit:cover;border-radius:12px;border:1px solid var(--glass-stroke);" />
+          </div>
           <label class="full"><span class="meta-label">官方連結</span><input id="edUrl" type="url" /></label>
           <label class="full"><span class="meta-label">活動簡介</span><textarea id="edSummary" rows="3"></textarea></label>
           <label class="full" style="display:flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:700;color:#dc2626;">
