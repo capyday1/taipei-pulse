@@ -202,7 +202,7 @@
   // 內部熱門加權指數（收藏數、討論數、觀看數綜合加權，供「熱門活動 TOP 30」排序）
   function computeHotScore(ev) {
     const saves = Math.max(TPStore.getEventSaves(ev.id), state.savedSet.has(ev.id) ? 1 : 0);
-    const comments = loadComments(ev.id).filter((c) => !c.hiddenByReports).length;
+    const comments = TPStore.getCommentCount(ev.id);
     const views = TPStore.getEventViews(ev.id);
     const likes = TPStore.getEventLikes(ev.id);
     const engagement = saves * 8 + comments * 10 + views * 1 + likes * 3;
@@ -913,7 +913,7 @@
       const isLiked = likedEvents.has(ev.id);
       const likeCount = TPStore.getEventLikes(ev.id);
       const viewCount = TPStore.getEventViews(ev.id);
-      const commentCount = loadComments(ev.id).filter((c) => !c.hiddenByReports).length;
+      const commentCount = TPStore.getCommentCount(ev.id);
       const imgUrl = cleanImgUrl(ev.image);
       const timing = getEventTiming(ev);
       const crowd = estimateDailyCrowd(ev);
@@ -1256,14 +1256,19 @@
   }
 
   function toggleSave(eventId) {
+    let nowSaved = false;
     if (state.savedSet.has(eventId)) {
       state.savedSet.delete(eventId);
       TPStore.adjustEventSaves(eventId, -1);
       showToast("已取消收藏");
     } else {
       state.savedSet.add(eventId);
+      nowSaved = true;
       TPStore.adjustEventSaves(eventId, 1);
-      showToast(state.user ? `已加入 ${state.user.name} 的收藏` : "已暫存收藏（登入後可綁定帳號）");
+      showToast(state.user ? `已加入 ${state.user.name} 的雲端收藏` : "已暫存收藏（登入後可跨裝置同步）");
+    }
+    if (window.TPSupabase && TPSupabase.isOnline() && state.user && state.user.id) {
+      TPSupabase.syncFavorite(state.user.id, eventId, nowSaved);
     }
     persistSaved();
     renderAll();
@@ -1387,6 +1392,11 @@
     $("commentText").value = "";
     $("charCounter").textContent = "0 / 300";
     renderComments(eventId);
+    if (window.TPSupabase && TPSupabase.isOnline()) {
+      TPSupabase.fetchEventComments(eventId).then((list) => {
+        if (list && state.activeEventId === eventId) renderComments(eventId);
+      });
+    }
 
     $("detailOverlay").classList.remove("hidden");
     document.body.style.overflow = "hidden";
@@ -1469,7 +1479,8 @@
         ${isAdm ? `<a href="./admin.html" class="btn-primary" style="text-decoration:none;">🛡️ 進入 Admin 管理員後台</a>` : ""}
         ${postsHtml}
         <button id="btnLogout" class="btn-glass" type="button">登出帳號</button>`;
-      $("btnLogout").addEventListener("click", () => {
+      $("btnLogout").addEventListener("click", async () => {
+        if (window.TPSupabase) await TPSupabase.signOut();
         state.user = null;
         TPStore.setUser(null);
         renderAuthButton();
@@ -1487,20 +1498,28 @@
         });
       });
     } else {
+      const isCloud = window.TPSupabase && TPSupabase.isOnline();
       body.innerHTML = `
-        <p class="forum-hint">匿名討論區<strong>免登入即可留言</strong>；使用 <strong>Google 或 LINE 登入</strong>可同步活動收藏與貼文收藏（Admin 站長請以 Google 帳號登入後台）。</p>
+        <p class="forum-hint">匿名討論區<strong>免登入即可留言</strong>；使用 <strong>Google 登入</strong>可跨手機與電腦同步活動收藏與按讚（Admin 站長請以授權之 Google 帳號登入）。</p>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <button id="btnQuickGoogle" class="btn-google" type="button">G 使用 Google 帳號登入（支援 Admin 後台）</button>
           <button id="btnQuickLine" class="btn-line" type="button">LINE 使用 LINE 帳號快速登入</button>
         </div>
+        ${isCloud ? "" : `
         <form id="loginForm" class="comment-form" style="margin-top:8px;">
-          <span class="meta-label">本地原型帳號模擬（正式上線接 Supabase Google / LINE OAuth）</span>
+          <span class="meta-label">本機 file:// 離線原型帳號模擬</span>
           <input id="loginName" type="text" maxlength="20" placeholder="顯示暱稱（例如：台北週末探險家）" required />
           <input id="loginEmail" type="email" placeholder="請輸入您的 Email（收藏識別用）" required />
           <input id="loginProvider" type="hidden" value="Google" />
           <button class="btn-primary" type="submit">確認登入</button>
-        </form>`;
-      $("btnQuickGoogle").addEventListener("click", () => {
+        </form>`}`;
+      $("btnQuickGoogle").addEventListener("click", async () => {
+        if (isCloud) {
+          showToast("正在導向 Google 安全登入…");
+          const res = await TPSupabase.signInWithGoogle("/index.html");
+          if (res && res.error) showToast("Google 登入尚未在 Supabase 啟用：" + res.error.message);
+          return;
+        }
         $("loginProvider").value = "Google";
         const savedAdm = TPStore.getLocalAdminEmail();
         $("loginName").value = savedAdm ? "站長 (Google)" : "Google 探險家";
@@ -1508,27 +1527,34 @@
         $("loginEmail").focus();
       });
       $("btnQuickLine").addEventListener("click", () => {
+        if (isCloud) {
+          showToast("LINE 登入開通設定中，目前請先使用 Google 帳號一鍵登入！");
+          return;
+        }
         $("loginProvider").value = "LINE";
         $("loginName").value = "LINE 探險家";
         $("loginEmail").value = "";
         $("loginEmail").focus();
       });
-      $("loginForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const name = $("loginName").value.trim();
-        const email = $("loginEmail").value.trim().toLowerCase();
-        const provider = $("loginProvider").value || "Google";
-        if (!name || !email) return;
-        const savedAdm = TPStore.getLocalAdminEmail();
-        const role = (savedAdm && email === savedAdm) ? "admin" : "user";
-        state.user = { name, email, provider, role };
-        TPStore.setUser(state.user);
-        renderAuthButton();
-        loadSaved();
-        renderAll();
-        closeOverlay("authOverlay");
-        showToast(TPStore.isAdmin(state.user) ? `歡迎站長 ${name}！右上角已開啟 Admin 後台` : `歡迎回來，${name}！`);
-      });
+      const lf = $("loginForm");
+      if (lf) {
+        lf.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = $("loginName").value.trim();
+          const email = $("loginEmail").value.trim().toLowerCase();
+          const provider = $("loginProvider").value || "Google";
+          if (!name || !email) return;
+          const savedAdm = TPStore.getLocalAdminEmail();
+          const role = (savedAdm && email === savedAdm) ? "admin" : "user";
+          state.user = { name, email, provider, role };
+          TPStore.setUser(state.user);
+          renderAuthButton();
+          loadSaved();
+          renderAll();
+          closeOverlay("authOverlay");
+          showToast(TPStore.isAdmin(state.user) ? `歡迎站長 ${name}！右上角已開啟 Admin 後台` : `歡迎回來，${name}！`);
+        });
+      }
     }
     $("authOverlay").classList.remove("hidden");
   }
@@ -2024,19 +2050,26 @@
       const customNick = $("commentNick").value.trim();
       const author = customNick || (state.user ? `${state.user.name} (已驗證)` : state.anonCode);
       const list = loadComments(state.activeEventId);
-      list.unshift({
-        id: "c_" + Date.now(),
+      const newPost = {
+        id: "c_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         author,
         text,
+        likes: 0,
+        reportCount: 0,
+        hiddenByReports: false,
         createdAt: new Date().toISOString()
-      });
+      };
+      list.unshift(newPost);
       saveComments(state.activeEventId, list);
+      if (window.TPSupabase && TPSupabase.isOnline()) {
+        TPSupabase.postComment(state.activeEventId, newPost, state.user ? state.user.id : null);
+      }
       localStorage.setItem(STORAGE.lastPostAt, String(Date.now()));
       $("commentText").value = "";
       $("charCounter").textContent = "0 / 300";
       renderComments(state.activeEventId);
       renderAll();
-      showToast("已發布匿名留言");
+      showToast("已發布留言並同步雲端 💬");
     });
 
     document.querySelectorAll("[data-close]").forEach((el) => {
@@ -2059,13 +2092,12 @@
   }
 
   async function loadDatabase() {
-    // 優先使用 HTTP fetch（本地伺服器或未來部署）；若使用者直接雙擊 index.html (file://)，無縫使用 data/events.js
+    // 優先使用 HTTP fetch（正式部署）；若使用者直接雙擊 index.html (file://)，無縫使用 data/events.js
     if (window.location.protocol !== "file:") {
       try {
         const res = await fetch("./data/events.json?t=" + Date.now());
         if (res.ok) {
           state.db = await res.json();
-          state.db.events = TPStore.mergeAdminEdits(state.db.events, false);
           return;
         }
       } catch {
@@ -2073,7 +2105,7 @@
       }
     }
     if (window.__EVENTS_DATA__) {
-      state.db = { ...window.__EVENTS_DATA__, events: TPStore.mergeAdminEdits(window.__EVENTS_DATA__.events, false) };
+      state.db = { ...window.__EVENTS_DATA__ };
     }
   }
 
@@ -2081,7 +2113,25 @@
     initTheme();
     initIdentity();
     bindEvents();
-    await loadDatabase();
+    // 同步載入靜態活動檔與 Supabase 全站雲端統計／登入階段
+    const [_, cloudUser] = await Promise.all([
+      loadDatabase(),
+      (window.TPSupabase && TPSupabase.isOnline())
+        ? (async () => {
+            await TPSupabase.hydratePublicData();
+            return TPSupabase.syncAuthSession();
+          })()
+        : Promise.resolve(null)
+    ]);
+    if (cloudUser) {
+      state.user = cloudUser;
+      renderAuthButton();
+      loadSaved();
+    }
+    // 雲端 Admin 覆寫與手動上架活動同步合併進活動清單
+    if (state.db && Array.isArray(state.db.events)) {
+      state.db.events = TPStore.mergeAdminEdits(state.db.events, false);
+    }
     $("lastUpdatedLabel").textContent = "更新於 " + formatIsoShort(state.db.lastUpdated);
     restoreFiltersFromUrl();
     syncQuickChipUI();

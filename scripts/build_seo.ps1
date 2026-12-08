@@ -327,6 +327,7 @@ $jsonLd
       </div>
     </footer>
   </div>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "174b2e1d30b547aa8b32561d3c0f67f2"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
 "@
@@ -533,6 +534,7 @@ $listItems
       </div>
     </footer>
   </div>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "174b2e1d30b547aa8b32561d3c0f67f2"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
 "@

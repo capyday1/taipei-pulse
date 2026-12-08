@@ -5,6 +5,7 @@
 wrangler.jsonc
 scripts
 config
+supabase
 README.md
 *.bat
 *.ps1

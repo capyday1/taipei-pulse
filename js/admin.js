@@ -211,24 +211,46 @@
     $("editEventOverlay").classList.remove("hidden");
   }
 
-  function checkAuthAndBoot() {
+  async function checkAuthAndBoot() {
     const user = TPStore.getUser();
+    const isCloud = window.TPSupabase && TPSupabase.isOnline();
+    if (!isCloud) {
+      $("adminLoginForm").classList.remove("hidden");
+    }
     if (TPStore.isAdmin(user)) {
       $("adminLoginGate").classList.add("hidden");
       $("adminDashboard").classList.remove("hidden");
       $("btnAdminLogout").classList.remove("hidden");
       $("adminWho").textContent = `${user.name} (${user.email})`;
+      if (isCloud) await TPSupabase.adminHydrateAll();
       renderActiveTab();
     } else {
       $("adminLoginGate").classList.remove("hidden");
       $("adminDashboard").classList.add("hidden");
       $("btnAdminLogout").classList.add("hidden");
+      if (user && user.cloudAuth && user.role !== "admin") {
+        $("adminLoginError").textContent = `目前登入帳號 (${user.email}) 不在管理員名單內，請登出後切換授權的站長 Google 帳號。`;
+        $("btnAdminLogout").classList.remove("hidden");
+      }
     }
   }
 
   function bindEvents() {
     const savedAdm = TPStore.getLocalAdminEmail();
     if (savedAdm) $("adminEmailInput").value = savedAdm;
+
+    $("btnAdminGoogleLogin").addEventListener("click", async () => {
+      if (window.TPSupabase && TPSupabase.isOnline()) {
+        showToast("正在導向 Google 管理員驗證…");
+        const res = await TPSupabase.signInWithGoogle("/admin.html");
+        if (res && res.error) {
+          $("adminLoginError").textContent = "Google 登入尚未啟用：" + res.error.message;
+        }
+      } else {
+        $("adminLoginForm").classList.remove("hidden");
+        $("adminEmailInput").focus();
+      }
+    });
 
     $("adminLoginForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -246,8 +268,10 @@
       checkAuthAndBoot();
     });
 
-    $("btnAdminLogout").addEventListener("click", () => {
+    $("btnAdminLogout").addEventListener("click", async () => {
+      if (window.TPSupabase) await TPSupabase.signOut();
       TPStore.setUser(null);
+      $("adminLoginError").textContent = "";
       checkAuthAndBoot();
       showToast("已登出管理員帳號");
     });
@@ -434,9 +458,12 @@
   async function boot() {
     const theme = localStorage.getItem(TPStore.KEYS.theme) || "light";
     document.documentElement.setAttribute("data-theme", theme);
-    await loadBaseEvents();
+    await Promise.all([
+      loadBaseEvents(),
+      (window.TPSupabase && TPSupabase.isOnline()) ? TPSupabase.syncAuthSession() : Promise.resolve(null)
+    ]);
     bindEvents();
-    checkAuthAndBoot();
+    await checkAuthAndBoot();
   }
 
   boot();

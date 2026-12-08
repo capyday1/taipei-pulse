@@ -58,8 +58,14 @@ window.TPStore = (() => {
   function isAdmin(user) {
     const u = user || getUser();
     if (!u || !u.email) return false;
-    const savedAdmin = getLocalAdminEmail();
-    return Boolean(savedAdmin && u.role === "admin" && String(u.email).trim().toLowerCase() === savedAdmin);
+    // 正式雲端環境：由 Supabase Auth + admin_emails RLS (am_i_admin) 強制驗證
+    if (u.cloudAuth) return u.role === "admin";
+    // 本機 file:// 原型環境回退
+    if (window.location.protocol === "file:") {
+      const savedAdmin = getLocalAdminEmail();
+      return Boolean(savedAdmin && u.role === "admin" && String(u.email).trim().toLowerCase() === savedAdmin);
+    }
+    return false;
   }
 
   function getUserKey(user) {
@@ -87,6 +93,10 @@ window.TPStore = (() => {
     }
     writeJson(KEYS.eventLikes, map);
     writeJson(KEYS.userLikedEvents + getUserKey(user), [...set]);
+    if (window.TPSupabase && TPSupabase.isOnline()) {
+      TPSupabase.bumpStat(eventId, "likes", liked ? 1 : -1);
+      if (user && user.id) TPSupabase.syncEventLike(user.id, eventId, liked);
+    }
     return { liked, count: map[eventId] };
   }
 
@@ -97,18 +107,52 @@ window.TPStore = (() => {
     const map = getViewsMap();
     map[eventId] = Number(map[eventId] || 0) + 1;
     writeJson(KEYS.eventViews, map);
+    if (window.TPSupabase && TPSupabase.isOnline()) {
+      TPSupabase.bumpStat(eventId, "views", 1);
+    }
     return map[eventId];
   }
 
-  // 活動收藏數（供熱門指數排序，未來直連 Supabase saves_count）
+  // 活動收藏數（供熱門指數排序，直連 Supabase saves）
   function getSavesMap() { return readJson(KEYS.eventSaves, {}); }
   function getEventSaves(eventId) { return Number(getSavesMap()[eventId] || 0); }
   function adjustEventSaves(eventId, delta) {
     const map = getSavesMap();
     map[eventId] = Math.max(0, Number(map[eventId] || 0) + delta);
     writeJson(KEYS.eventSaves, map);
+    if (window.TPSupabase && TPSupabase.isOnline()) {
+      TPSupabase.bumpStat(eventId, "saves", delta > 0 ? 1 : -1);
+    }
     return map[eventId];
   }
+
+  // 雲端統計與留言數快取注入
+  let cloudCommentCounts = {};
+  function hydrateStatsFromCloud({ viewsMap, likesMap, savesMap }) {
+    if (viewsMap) writeJson(KEYS.eventViews, viewsMap);
+    if (likesMap) writeJson(KEYS.eventLikes, likesMap);
+    if (savesMap) writeJson(KEYS.eventSaves, savesMap);
+  }
+  function hydrateCommentCountsFromCloud(countMap) {
+    cloudCommentCounts = countMap || {};
+  }
+  function getCommentCount(eventId) {
+    const localList = getComments(eventId);
+    const localVisible = localList.filter((c) => !c.hiddenByReports).length;
+    const cloudN = Number(cloudCommentCounts[eventId] || 0);
+    return Math.max(localVisible, cloudN);
+  }
+  function hydrateAllCommentsFromCloud(byEvent) {
+    if (!byEvent) return;
+    for (const [eid, list] of Object.entries(byEvent)) {
+      saveComments(eid, list);
+    }
+  }
+  function hydrateReportsFromCloud(list) { writeJson(KEYS.postReports, list || []); }
+  function hydrateCorrectionsFromCloud(list) { writeJson(KEYS.corrections, list || []); }
+  function hydrateInboxFromCloud(list) { writeJson(KEYS.inbox, list || []); }
+  function hydrateOverridesFromCloud(map) { writeJson(KEYS.eventOverrides, map || {}); }
+  function hydrateCustomEventsFromCloud(list) { writeJson(KEYS.customEvents, list || []); }
 
   // 討論區留言（支援按讚、收藏、檢舉自動隱藏、Admin 刪除）
   function getComments(eventId) {
@@ -133,12 +177,14 @@ window.TPStore = (() => {
   function deleteComment(eventId, postId) {
     const list = getComments(eventId).filter((c) => c.id !== postId);
     saveComments(eventId, list);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminDeleteComment(postId);
   }
   function restoreComment(eventId, postId) {
     const list = getComments(eventId).map((c) =>
       c.id === postId ? { ...c, hiddenByReports: false, reportCount: 0 } : c
     );
     saveComments(eventId, list);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminRestoreComment(postId);
   }
 
   // 貼文按讚＆收藏
@@ -165,6 +211,9 @@ window.TPStore = (() => {
     });
     saveComments(eventId, next);
     writeJson(KEYS.userLikedPosts + getUserKey(user), [...set]);
+    if (window.TPSupabase && TPSupabase.isOnline()) {
+      TPSupabase.bumpCommentLike(postId, liked ? 1 : -1);
+    }
     return { liked, count };
   }
 
@@ -199,12 +248,13 @@ window.TPStore = (() => {
   function getReports() { return readJson(KEYS.postReports, []); }
   function addPostReport(payload) {
     const reports = getReports();
-    reports.unshift({
+    const rec = {
       id: "rep_" + Date.now(),
       ...payload,
       createdAt: new Date().toISOString(),
       status: "pending"
-    });
+    };
+    reports.unshift(rec);
     writeJson(KEYS.postReports, reports);
 
     const list = getComments(payload.eventId).map((c) => {
@@ -213,42 +263,50 @@ window.TPStore = (() => {
       return { ...c, reportCount: rc, hiddenByReports: rc >= 3 ? true : Boolean(c.hiddenByReports) };
     });
     saveComments(payload.eventId, list);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.submitPostReport(rec);
   }
   function resolveReport(reportId, status) {
     const next = getReports().map((r) => (r.id === reportId ? { ...r, status } : r));
     writeJson(KEYS.postReports, next);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminResolveReport(reportId, status);
   }
 
   // 提報正確資訊／下架建議
   function getCorrections() { return readJson(KEYS.corrections, []); }
   function addCorrection(payload) {
     const list = getCorrections();
-    list.unshift({
+    const rec = {
       id: "cor_" + Date.now(),
       ...payload,
       createdAt: new Date().toISOString(),
       status: "pending"
-    });
+    };
+    list.unshift(rec);
     writeJson(KEYS.corrections, list);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.submitCorrection(rec);
   }
   function setCorrectionStatus(id, status) {
     writeJson(KEYS.corrections, getCorrections().map((x) => (x.id === id ? { ...x, status } : x)));
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminSetCorrectionStatus(id, status);
   }
 
   // 站長信箱（建議改進／談合作／上架活動）
   function getInbox() { return readJson(KEYS.inbox, []); }
   function addInboxMessage(payload) {
     const list = getInbox();
-    list.unshift({
+    const rec = {
       id: "msg_" + Date.now(),
       ...payload,
       createdAt: new Date().toISOString(),
       status: "unread"
-    });
+    };
+    list.unshift(rec);
     writeJson(KEYS.inbox, list);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.submitInbox(rec);
   }
   function setInboxStatus(id, status) {
     writeJson(KEYS.inbox, getInbox().map((x) => (x.id === id ? { ...x, status } : x)));
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminSetInboxStatus(id, status);
   }
 
   // Admin 手動修改／下架／新增活動
@@ -257,11 +315,13 @@ window.TPStore = (() => {
     const map = getOverrides();
     map[eventId] = { ...(map[eventId] || {}), ...patch, adminUpdatedAt: new Date().toISOString() };
     writeJson(KEYS.eventOverrides, map);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminSaveOverride(eventId, map[eventId]);
   }
   function clearEventOverride(eventId) {
     const map = getOverrides();
     delete map[eventId];
     writeJson(KEYS.eventOverrides, map);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminClearOverride(eventId);
   }
 
   function getCustomEvents() { return readJson(KEYS.customEvents, []); }
@@ -269,6 +329,7 @@ window.TPStore = (() => {
     const list = getCustomEvents();
     list.unshift(ev);
     writeJson(KEYS.customEvents, list);
+    if (window.TPSupabase && TPSupabase.isOnline()) TPSupabase.adminAddCustomEvent(ev);
   }
   function removeCustomEvent(id) {
     writeJson(KEYS.customEvents, getCustomEvents().filter((e) => e.id !== id));
@@ -303,6 +364,10 @@ window.TPStore = (() => {
     getEventLikes, getUserLikedEvents, toggleEventLike,
     getEventViews, incrementEventView,
     getEventSaves, adjustEventSaves,
+    getCommentCount,
+    hydrateStatsFromCloud, hydrateCommentCountsFromCloud, hydrateAllCommentsFromCloud,
+    hydrateReportsFromCloud, hydrateCorrectionsFromCloud, hydrateInboxFromCloud,
+    hydrateOverridesFromCloud, hydrateCustomEventsFromCloud,
     getComments, saveComments, getAllCommentsFlat, deleteComment, restoreComment,
     getUserLikedPosts, togglePostLike, getSavedPosts, isPostSaved, toggleSavePost,
     getReports, addPostReport, resolveReport,

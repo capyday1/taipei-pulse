@@ -30,12 +30,13 @@
     <!-- Admin Google 登入驗證門檻 -->
     <section id="adminLoginGate" class="static-card glass-panel" style="max-width:480px;margin:32px auto;">
       <h1>🛡️ Admin 管理員登入</h1>
-      <p>管理員後台僅限授權之 <strong>Google 帳號</strong>進入（公開程式碼已移除明碼私人信箱；正式上線透過 Supabase Google OAuth + 後端 RLS 強制驗證）。</p>
+      <p>管理員後台僅限授權之 <strong>Google 帳號</strong>進入（由 Supabase Google OAuth + 後端資料庫 RLS 強制驗證）。</p>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
-        <form id="adminLoginForm" class="comment-form">
-          <label class="meta-label">站長 Google Email（首次輸入將綁定本機管理員）</label>
+        <button id="btnAdminGoogleLogin" class="btn-google" type="button">G 使用 Google 管理員帳號登入後台</button>
+        <form id="adminLoginForm" class="comment-form hidden" style="margin-top:8px;">
+          <label class="meta-label">本機 file:// 離線原型登入</label>
           <input id="adminEmailInput" type="email" placeholder="請輸入您的站長 Google 信箱" required />
-          <button class="btn-google" type="submit">G 以 Google 管理員帳號登入後台</button>
+          <button class="btn-glass" type="submit">本機原型登入</button>
         </form>
         <p id="adminLoginError" class="muted" style="color:#dc2626;font-size:0.82rem;margin:0;"></p>
       </div>
@@ -154,8 +155,10 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./data/events.js"></script>
   <script src="./js/store.js"></script>
+  <script src="./js/supabase-client.js"></script>
   <script src="./js/admin.js"></script>
 </body>
 </html>
