@@ -2109,11 +2109,6 @@
       return;
     }
 
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if (isIos && installBtn) {
-      installBtn.classList.remove("hidden");
-    }
-
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;

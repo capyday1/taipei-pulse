@@ -1608,6 +1608,33 @@ html, body {
 }
 .accordion-panel.is-open { display: block; }
 
+/* 頂部「📲 搜索器1秒安裝至手機主畫面」高對比立體膠囊按鈕 */
+.install-app-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid #003ca8;
+  background: linear-gradient(180deg, #1a75ff 0%, #0052d4 100%);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-family: inherit;
+  box-shadow: 0 3px 0 #002b7a, 0 5px 14px rgba(0, 82, 212, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.install-app-pill:active { transform: translateY(2px); }
+[data-theme="dark"] .install-app-pill {
+  border-color: #7dd3fc;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #031526;
+  box-shadow: 0 3px 0 #075985, 0 5px 14px rgba(56, 189, 248, 0.25);
+}
+
 .stats-left {
   display: flex;
   align-items: center;
