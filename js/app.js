@@ -1513,9 +1513,9 @@
       });
     } else {
       body.innerHTML = `
-        <p class="forum-hint">匿名討論區<strong>免登入即可留言</strong>；使用 <strong>Google 或 LINE 登入</strong>可跨手機與電腦同步活動收藏與按讚（Admin 站長請以授權之 Google 帳號登入）。</p>
+        <p class="forum-hint">匿名討論區<strong>免登入即可留言</strong>；使用 <strong>Google 或 LINE 登入</strong>可跨手機與電腦同步活動收藏與按讚。</p>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <button id="btnQuickGoogle" class="btn-google" type="button">G 使用 Google 帳號登入（支援 Admin 後台）</button>
+          <button id="btnQuickGoogle" class="btn-google" type="button">G 使用 Google 帳號登入</button>
           <button id="btnQuickLine" class="btn-line" type="button">LINE 使用 LINE 帳號快速登入</button>
         </div>`;
       $("btnQuickGoogle").addEventListener("click", async () => {
