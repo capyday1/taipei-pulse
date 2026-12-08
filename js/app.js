@@ -1528,7 +1528,8 @@
       });
       $("btnQuickLine").addEventListener("click", () => {
         if (isCloud) {
-          showToast("LINE 登入開通設定中，目前請先使用 Google 帳號一鍵登入！");
+          showToast("正在導向 LINE 安全登入…");
+          TPSupabase.signInWithLine();
           return;
         }
         $("loginProvider").value = "LINE";
@@ -2141,9 +2142,16 @@
     renderCategoryChips();
     renderAll();
 
-    // 若從外部或好友分享連結帶有 ?event=ID（或 &post=POST_ID），直接展開該活動詳情與討論區
+    // 若從外部或好友分享連結帶有 ?event=ID（或 LINE 登入錯誤提示 ?auth_err=），即時處理
     try {
       const params = new URLSearchParams(window.location.search);
+      const authErr = params.get("auth_err");
+      if (authErr) {
+        showToast(authErr);
+        params.delete("auth_err");
+        const cleanQs = params.toString();
+        history.replaceState(null, "", window.location.pathname + (cleanQs ? `?${cleanQs}` : ""));
+      }
       const targetId = params.get("event");
       const targetPost = params.get("post") || "";
       if (targetId && state.db.events.some((x) => x.id === targetId)) {

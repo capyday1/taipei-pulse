@@ -72,10 +72,24 @@ window.TPSupabase = (() => {
     }
   }
 
-  // 取得目前 Supabase Auth 登入階段，並向資料庫安全查詢是否為 Admin（不暴露名單）
+  // 取得目前 Supabase Auth 登入階段（含自動完成 LINE 登入一次性 token_hash 驗證）
   async function syncAuthSession() {
     if (!isOnline()) return null;
     try {
+      // 若剛從 /api/auth/line/callback 導回，先用一次性 token_hash 建立真實 Supabase Session
+      try {
+        const uUrl = new URL(window.location.href);
+        const lineHash = uUrl.searchParams.get("line_token_hash");
+        if (lineHash) {
+          await client.auth.verifyOtp({ token_hash: lineHash, type: "magiclink" });
+          uUrl.searchParams.delete("line_token_hash");
+          uUrl.searchParams.delete("line_name");
+          history.replaceState(null, "", uUrl.pathname + uUrl.search + uUrl.hash);
+        }
+      } catch (e) {
+        console.warn("[TPSupabase] LINE verifyOtp error:", e);
+      }
+
       const { data: { session } } = await client.auth.getSession();
       if (!session || !session.user) {
         const cur = TPStore.getUser();
@@ -90,8 +104,9 @@ window.TPSupabase = (() => {
       } catch {}
 
       const meta = u.user_metadata || {};
-      const providerRaw = (u.app_metadata && u.app_metadata.provider) || "google";
-      const providerLabel = providerRaw === "google" ? "Google" : providerRaw.toUpperCase();
+      const providerRaw = meta.provider || (u.app_metadata && u.app_metadata.provider) || "google";
+      const providerLabel = String(providerRaw).toLowerCase() === "line" ? "LINE"
+        : String(providerRaw).toLowerCase() === "google" ? "Google" : String(providerRaw).toUpperCase();
       const userObj = {
         id: u.id,
         name: meta.full_name || meta.name || (u.email ? u.email.split("@")[0] : "會員"),
@@ -133,6 +148,12 @@ window.TPSupabase = (() => {
         queryParams: { prompt: "select_account" }
       }
     });
+  }
+
+  function signInWithLine() {
+    if (!isOnline()) return { error: { message: "請於正式 HTTPS 網址使用 LINE 登入" } };
+    window.location.href = "/api/auth/line";
+    return { error: null };
   }
 
   async function signOut() {
@@ -382,6 +403,7 @@ window.TPSupabase = (() => {
     hydratePublicData,
     syncAuthSession,
     signInWithGoogle,
+    signInWithLine,
     signOut,
     bumpStat,
     syncFavorite,
