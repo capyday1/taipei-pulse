@@ -1498,64 +1498,29 @@
         });
       });
     } else {
-      const isCloud = window.TPSupabase && TPSupabase.isOnline();
       body.innerHTML = `
-        <p class="forum-hint">匿名討論區<strong>免登入即可留言</strong>；使用 <strong>Google 登入</strong>可跨手機與電腦同步活動收藏與按讚（Admin 站長請以授權之 Google 帳號登入）。</p>
-        <div style="display:flex;flex-direction:column;gap:8px;">
+        <p class="forum-hint">匿名討論區<strong>免登入即可留言</strong>；使用 <strong>Google 或 LINE 登入</strong>可跨手機與電腦同步活動收藏與按讚（Admin 站長請以授權之 Google 帳號登入）。</p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
           <button id="btnQuickGoogle" class="btn-google" type="button">G 使用 Google 帳號登入（支援 Admin 後台）</button>
           <button id="btnQuickLine" class="btn-line" type="button">LINE 使用 LINE 帳號快速登入</button>
-        </div>
-        ${isCloud ? "" : `
-        <form id="loginForm" class="comment-form" style="margin-top:8px;">
-          <span class="meta-label">本機 file:// 離線原型帳號模擬</span>
-          <input id="loginName" type="text" maxlength="20" placeholder="顯示暱稱（例如：台北週末探險家）" required />
-          <input id="loginEmail" type="email" placeholder="請輸入您的 Email（收藏識別用）" required />
-          <input id="loginProvider" type="hidden" value="Google" />
-          <button class="btn-primary" type="submit">確認登入</button>
-        </form>`}`;
+        </div>`;
       $("btnQuickGoogle").addEventListener("click", async () => {
-        if (isCloud) {
-          showToast("正在導向 Google 安全登入…");
-          const res = await TPSupabase.signInWithGoogle("/index.html");
-          if (res && res.error) showToast("Google 登入尚未在 Supabase 啟用：" + res.error.message);
+        if (!window.TPSupabase || !TPSupabase.isOnline()) {
+          showToast("請於正式 HTTPS 網址使用 Google 登入");
           return;
         }
-        $("loginProvider").value = "Google";
-        const savedAdm = TPStore.getLocalAdminEmail();
-        $("loginName").value = savedAdm ? "站長 (Google)" : "Google 探險家";
-        $("loginEmail").value = savedAdm || "";
-        $("loginEmail").focus();
+        showToast("正在導向 Google 安全登入…");
+        const res = await TPSupabase.signInWithGoogle("/index.html");
+        if (res && res.error) showToast("Google 登入尚未啟用：" + res.error.message);
       });
       $("btnQuickLine").addEventListener("click", () => {
-        if (isCloud) {
-          showToast("正在導向 LINE 安全登入…");
-          TPSupabase.signInWithLine();
+        if (!window.TPSupabase || !TPSupabase.isOnline()) {
+          showToast("請於正式 HTTPS 網址使用 LINE 登入");
           return;
         }
-        $("loginProvider").value = "LINE";
-        $("loginName").value = "LINE 探險家";
-        $("loginEmail").value = "";
-        $("loginEmail").focus();
+        showToast("正在導向 LINE 安全登入…");
+        TPSupabase.signInWithLine();
       });
-      const lf = $("loginForm");
-      if (lf) {
-        lf.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const name = $("loginName").value.trim();
-          const email = $("loginEmail").value.trim().toLowerCase();
-          const provider = $("loginProvider").value || "Google";
-          if (!name || !email) return;
-          const savedAdm = TPStore.getLocalAdminEmail();
-          const role = (savedAdm && email === savedAdm) ? "admin" : "user";
-          state.user = { name, email, provider, role };
-          TPStore.setUser(state.user);
-          renderAuthButton();
-          loadSaved();
-          renderAll();
-          closeOverlay("authOverlay");
-          showToast(TPStore.isAdmin(state.user) ? `歡迎站長 ${name}！右上角已開啟 Admin 後台` : `歡迎回來，${name}！`);
-        });
-      }
     }
     $("authOverlay").classList.remove("hidden");
   }
@@ -1686,8 +1651,10 @@
         btn.classList.toggle("active", btn.dataset.val === state.city);
       } else if (btn.dataset.toggle) {
         btn.classList.toggle("active", Boolean(state[btn.dataset.toggle]));
+      } else if (btn.dataset.sortQuick) {
+        btn.classList.toggle("active", !state.hotTop30 && state.sort === btn.dataset.sortQuick);
       } else if (btn.dataset.action === "nearMe") {
-        btn.classList.toggle("active", state.sort === "nearestMe" && Boolean(state.userPos));
+        btn.classList.toggle("active", !state.hotTop30 && state.sort === "nearestMe" && Boolean(state.userPos));
       }
     });
     $("dockList").classList.toggle("active", state.view === "list" && !state.savedOnly);
@@ -1739,6 +1706,14 @@
         } else {
           requestNearMeLocation();
         }
+        return;
+      }
+      if (btn.dataset.sortQuick) {
+        state.hotTop30 = false;
+        state.sort = btn.dataset.sortQuick;
+        $("sortSelect").value = state.sort;
+        syncQuickChipUI();
+        renderAll();
         return;
       }
       if (btn.dataset.filter === "city") {

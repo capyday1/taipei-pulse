@@ -214,9 +214,6 @@
   async function checkAuthAndBoot() {
     const user = TPStore.getUser();
     const isCloud = window.TPSupabase && TPSupabase.isOnline();
-    if (!isCloud) {
-      $("adminLoginForm").classList.remove("hidden");
-    }
     if (TPStore.isAdmin(user)) {
       $("adminLoginGate").classList.add("hidden");
       $("adminDashboard").classList.remove("hidden");
@@ -236,36 +233,16 @@
   }
 
   function bindEvents() {
-    const savedAdm = TPStore.getLocalAdminEmail();
-    if (savedAdm) $("adminEmailInput").value = savedAdm;
-
     $("btnAdminGoogleLogin").addEventListener("click", async () => {
-      if (window.TPSupabase && TPSupabase.isOnline()) {
-        showToast("正在導向 Google 管理員驗證…");
-        const res = await TPSupabase.signInWithGoogle("/admin.html");
-        if (res && res.error) {
-          $("adminLoginError").textContent = "Google 登入尚未啟用：" + res.error.message;
-        }
-      } else {
-        $("adminLoginForm").classList.remove("hidden");
-        $("adminEmailInput").focus();
-      }
-    });
-
-    $("adminLoginForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const email = $("adminEmailInput").value.trim().toLowerCase();
-      if (!email) return;
-      const existingAdm = TPStore.getLocalAdminEmail();
-      if (existingAdm && existingAdm !== email) {
-        $("adminLoginError").textContent = "此 Email 與本機已綁定的站長帳號不符（如需重設請清除瀏覽器本站快取）。";
+      if (!window.TPSupabase || !TPSupabase.isOnline()) {
+        $("adminLoginError").textContent = "請於正式 HTTPS 網址使用 Google 管理員登入。";
         return;
       }
-      TPStore.setLocalAdminEmail(email);
-      $("adminLoginError").textContent = "";
-      TPStore.setUser({ name: "站長 (Google)", email, provider: "Google", role: "admin" });
-      showToast("Google 管理員驗證成功");
-      checkAuthAndBoot();
+      showToast("正在導向 Google 管理員驗證…");
+      const res = await TPSupabase.signInWithGoogle("/admin.html");
+      if (res && res.error) {
+        $("adminLoginError").textContent = "Google 登入尚未啟用：" + res.error.message;
+      }
     });
 
     $("btnAdminLogout").addEventListener("click", async () => {
