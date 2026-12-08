@@ -245,7 +245,7 @@ export default {
     const sharedEventId = (url.pathname === "/" || url.pathname === "/index.html") ? url.searchParams.get("event") : null;
     if (sharedEventId) {
       const [indexRes, meta] = await Promise.all([
-        env.ASSETS.fetch(request),
+        env.ASSETS.fetch(new Request(`${url.origin}/index.html`)),
         fetchEventMetaForOg(sharedEventId, env, url.origin)
       ]);
       if (indexRes.ok && meta && meta.title) {
@@ -257,10 +257,13 @@ export default {
           ? escAttr(`${url.origin}/api/og-image?id=${encodeURIComponent(sharedEventId)}`)
           : escAttr(`${url.origin}/assets/logo.jpg`);
         html = html
+          .replace(/<title>[^<]*<\/title>/i, `<title>${ogTitle}</title>`)
           .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${ogTitle}" />`)
           .replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${ogDesc}" />`)
           .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${ogImg}" />`);
-        return new Response(html, { headers: indexRes.headers });
+        const outHeaders = new Headers(indexRes.headers);
+        outHeaders.set("Cache-Control", "no-cache");
+        return new Response(html, { headers: outHeaders });
       }
       return indexRes;
     }
