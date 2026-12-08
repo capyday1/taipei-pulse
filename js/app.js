@@ -31,7 +31,8 @@
     rainySavior: false,
     savedOnly: false,
     userPos: null, // { lat, lng } GPS 定位
-    advOpen: false,
+    mrtPanelOpen: false,
+    catPanelOpen: false,
     sort: "crowdDesc",
     visibleCount: 24,
     activeEventId: null,
@@ -851,7 +852,7 @@
       .filter((c) => c === "all" || counts.has(c));
 
     const html = ordered.map((c) => {
-      const label = c === "all" ? "全部分類" : `${c} (${counts.get(c)})`;
+      const label = c === "all" ? "依活動類型分類（全部）" : `${c} (${counts.get(c)})`;
       const active = state.category === c ? "active" : "";
       return `<button class="chip ${active}" data-cat="${esc(c)}" type="button">${esc(label)}</button>`;
     }).join("");
@@ -1144,16 +1145,10 @@
     return n;
   }
 
-  function countAdvFilters() {
-    let n = 0;
-    if (state.mrtLine !== "all") n++;
-    if (state.mrtMaxWalk > 0) n++;
-    if (state.daytime) n++;
-    if (state.nighttime) n++;
-    if (state.indoor) n++;
-    if (state.outdoor) n++;
-    return n;
-  }
+  const MRT_LINE_LABELS = {
+    blue: "藍線 板南", red: "紅線 淡水信義", green: "綠線 松山新店",
+    orange: "橘線 中和新蘆", brown: "棕線 文湖", yellow: "黃線 環狀", rail: "機捷／台鐵"
+  };
 
   function syncFilterStatusUI() {
     const totalActive = countActiveFilters();
@@ -1166,12 +1161,25 @@
     if (shareBtn) {
       shareBtn.classList.toggle("hidden", totalActive === 0);
     }
-    const advN = countAdvFilters();
-    const advBadge = $("advFilterBadge");
-    if (advBadge) {
-      advBadge.classList.toggle("hidden", advN === 0);
-      advBadge.textContent = `已選 ${advN}`;
+
+    const mrtParts = [];
+    if (state.mrtLine !== "all") mrtParts.push(MRT_LINE_LABELS[state.mrtLine] || state.mrtLine);
+    if (state.mrtMaxWalk > 0) mrtParts.push(`${state.mrtMaxWalk}分內`);
+    const mrtBadge = $("mrtFilterBadge");
+    if (mrtBadge) {
+      mrtBadge.classList.toggle("hidden", mrtParts.length === 0);
+      mrtBadge.textContent = mrtParts.join(" · ");
     }
+    const mrtBtn = $("btnToggleMrtPanel");
+    if (mrtBtn) mrtBtn.classList.toggle("has-active", mrtParts.length > 0);
+
+    const catBadge = $("catFilterBadge");
+    if (catBadge) {
+      catBadge.classList.toggle("hidden", state.category === "all");
+      catBadge.textContent = state.category === "all" ? "" : state.category;
+    }
+    const catBtn = $("btnToggleCatPanel");
+    if (catBtn) catBtn.classList.toggle("has-active", state.category !== "all");
   }
 
   function syncFiltersToUrl() {
@@ -1238,11 +1246,17 @@
           sel.value = state.sort;
         }
       }
-      if (countAdvFilters() > 0) {
-        state.advOpen = true;
-        $("advancedFiltersPanel").classList.add("is-open");
-        $("btnToggleAdvFilters").setAttribute("aria-expanded", "true");
-        $("advChevron").textContent = "▴";
+      if (state.mrtLine !== "all" || state.mrtMaxWalk > 0) {
+        state.mrtPanelOpen = true;
+        $("mrtPanel").classList.add("is-open");
+        $("btnToggleMrtPanel").setAttribute("aria-expanded", "true");
+        $("mrtChevron").textContent = "▴";
+      }
+      if (state.category !== "all") {
+        state.catPanelOpen = true;
+        $("catPanel").classList.add("is-open");
+        $("btnToggleCatPanel").setAttribute("aria-expanded", "true");
+        $("catChevron").textContent = "▴";
       }
     } catch {}
   }
@@ -1774,11 +1788,18 @@
       renderAll();
     });
 
-    $("btnToggleAdvFilters").addEventListener("click", () => {
-      state.advOpen = !state.advOpen;
-      $("advancedFiltersPanel").classList.toggle("is-open", state.advOpen);
-      $("btnToggleAdvFilters").setAttribute("aria-expanded", String(state.advOpen));
-      $("advChevron").textContent = state.advOpen ? "▴" : "▾";
+    $("btnToggleMrtPanel").addEventListener("click", () => {
+      state.mrtPanelOpen = !state.mrtPanelOpen;
+      $("mrtPanel").classList.toggle("is-open", state.mrtPanelOpen);
+      $("btnToggleMrtPanel").setAttribute("aria-expanded", String(state.mrtPanelOpen));
+      $("mrtChevron").textContent = state.mrtPanelOpen ? "▴" : "▾";
+    });
+
+    $("btnToggleCatPanel").addEventListener("click", () => {
+      state.catPanelOpen = !state.catPanelOpen;
+      $("catPanel").classList.toggle("is-open", state.catPanelOpen);
+      $("btnToggleCatPanel").setAttribute("aria-expanded", String(state.catPanelOpen));
+      $("catChevron").textContent = state.catPanelOpen ? "▴" : "▾";
     });
 
     $("btnClearAllFilters").addEventListener("click", () => {

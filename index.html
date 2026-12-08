@@ -103,35 +103,27 @@
         <div class="chip-scroller compact" id="districtChips" role="group" aria-label="行政區篩選"></div>
       </div>
 
-      <!-- 主題分類獨立一列（完整展寬不擠壓） -->
-      <div class="category-row">
-        <div class="chip-scroller compact" id="categoryChips" role="group" aria-label="主題分類"></div>
-      </div>
-
-      <!-- 手機版進階篩選展開開關（桌機版自動常駐展開） -->
-      <div class="adv-toggle-row">
-        <button id="btnToggleAdvFilters" class="adv-toggle-btn" type="button" aria-expanded="false" aria-controls="advancedFiltersPanel">
-          <span>🎛️ 捷運分線・日夜・室內外篩選</span>
-          <span id="advFilterBadge" class="adv-badge hidden mono">0</span>
-          <span id="advChevron" class="adv-chevron">▾</span>
-        </button>
-      </div>
-
-      <!-- 進階篩選區（捷運路線顏色＋距離、日夜間＆室內外） -->
-      <div id="advancedFiltersPanel" class="adv-filters-panel">
-        <div class="space-time-row">
-          <div class="chip-scroller compact" id="spaceTimeChips" role="group" aria-label="時段與空間篩選">
-            <button class="chip" data-toggle="daytime" type="button">☀ 日間</button>
-            <button class="chip" data-toggle="nighttime" type="button">☾ 夜間</button>
-            <span class="chip-divider"></span>
-            <button class="chip" data-toggle="indoor" type="button">⌂ 室內</button>
-            <button class="chip" data-toggle="outdoor" type="button">🌿 戶外</button>
-          </div>
+      <!-- 時段與空間快篩 -->
+      <div class="space-time-row">
+        <div class="chip-scroller compact" id="spaceTimeChips" role="group" aria-label="時段與空間篩選">
+          <button class="chip" data-toggle="daytime" type="button">☀ 日間</button>
+          <button class="chip" data-toggle="nighttime" type="button">☾ 夜間</button>
+          <span class="chip-divider"></span>
+          <button class="chip" data-toggle="indoor" type="button">⌂ 室內</button>
+          <button class="chip" data-toggle="outdoor" type="button">🌿 戶外</button>
         </div>
+      </div>
 
-        <div class="transit-row">
-          <div class="chip-scroller compact" id="transitChips" role="group" aria-label="大眾交通與捷運路線篩選">
-            <button class="chip active" data-mrt-line="all" type="button">🚇 全部路線</button>
+      <!-- 展開式選單 1：依捷運線分類（點擊才展開） -->
+      <div class="accordion-filter-group">
+        <button id="btnToggleMrtPanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="mrtPanel">
+          <span>🚇 依捷運線分類</span>
+          <span id="mrtFilterBadge" class="adv-badge hidden mono"></span>
+          <span id="mrtChevron" class="adv-chevron">▾</span>
+        </button>
+        <div id="mrtPanel" class="accordion-panel">
+          <div class="chip-scroller compact" id="transitChips" role="group" aria-label="依捷運線分類">
+            <button class="chip active" data-mrt-line="all" type="button">🚇 依捷運線分類（全部）</button>
             <button class="chip" data-mrt-line="blue" type="button"><span class="mrt-dot mrt-blue"></span>藍線 板南</button>
             <button class="chip" data-mrt-line="red" type="button"><span class="mrt-dot mrt-red"></span>紅線 淡水信義</button>
             <button class="chip" data-mrt-line="green" type="button"><span class="mrt-dot mrt-green"></span>綠線 松山新店</button>
@@ -144,6 +136,18 @@
             <button class="chip" data-mrt-dist="10" type="button">🚶 10分內</button>
             <button class="chip" data-mrt-dist="15" type="button">🚌 15分內</button>
           </div>
+        </div>
+      </div>
+
+      <!-- 展開式選單 2：依活動類型分類（排在最後，點擊才展開） -->
+      <div class="accordion-filter-group">
+        <button id="btnToggleCatPanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="catPanel">
+          <span>🎨 依活動類型分類</span>
+          <span id="catFilterBadge" class="adv-badge hidden mono"></span>
+          <span id="catChevron" class="adv-chevron">▾</span>
+        </button>
+        <div id="catPanel" class="accordion-panel">
+          <div class="chip-scroller compact" id="categoryChips" role="group" aria-label="依活動類型分類"></div>
         </div>
       </div>
 

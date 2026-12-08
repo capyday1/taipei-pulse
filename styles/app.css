@@ -1550,63 +1550,63 @@ html, body {
   color-scheme: light;
 }
 [data-theme="dark"] .date-pick-wrap input[type="date"] { color-scheme: dark; }
-.adv-toggle-row {
+/* 展開式分類選單（依捷運線分類、依活動類型分類，點擊才展開） */
+.accordion-filter-group {
   width: 100%;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.adv-toggle-btn {
+.accordion-toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  padding: 9px 15px;
+  border-radius: 14px;
   border: 1.5px solid rgba(15, 23, 42, 0.24);
   background: linear-gradient(180deg, #ffffff 0%, #e8eef6 100%);
   color: #0f172a;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 700;
   font-family: inherit;
-  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18), inset 0 1px 0 #ffffff;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.2), 0 4px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
   cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
-[data-theme="dark"] .adv-toggle-btn {
+[data-theme="dark"] .accordion-toggle-btn {
   border-color: rgba(148, 163, 184, 0.42);
   background: linear-gradient(180deg, #243247 0%, #131d2e 100%);
   color: #f1f5f9;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.65);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
-.adv-toggle-btn:active { transform: translateY(2px); }
+.accordion-toggle-btn:active { transform: translateY(2px); }
+.accordion-toggle-btn.has-active {
+  border-color: #0052d4;
+  box-shadow: 0 3px 0 rgba(0, 82, 212, 0.35), 0 0 0 2px rgba(0, 102, 255, 0.2);
+}
 .adv-badge {
-  padding: 1px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--accent);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;
+  margin-left: auto;
 }
-.adv-chevron { font-size: 0.85rem; opacity: 0.8; }
+.adv-chevron { font-size: 0.9rem; opacity: 0.85; }
 
-.adv-filters-panel {
+.accordion-panel {
   display: none;
-  flex-direction: column;
-  gap: 10px;
   width: 100%;
   padding: 10px 12px;
   border-radius: 16px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-stroke);
 }
-.adv-filters-panel.is-open { display: flex; }
-
-@media (min-width: 768px) {
-  .adv-toggle-row { display: none; }
-  .adv-filters-panel {
-    display: flex;
-    padding: 0;
-    background: transparent;
-    border: none;
-  }
-}
+.accordion-panel.is-open { display: block; }
 
 .stats-left {
   display: flex;
