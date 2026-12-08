@@ -205,6 +205,7 @@
     $("edOrganizer").value = ev.organizer || "";
     $("edAddress").value = ev.address || "";
     $("edMapsUrl").value = ev.mapsUrl || "";
+    $("edCustomCrowd").value = ev.customCrowdText || "";
     $("edImage").value = ev.image || "";
     $("edUrl").value = ev.url || "";
     $("edSummary").value = ev.summary || "";
@@ -395,6 +396,7 @@
         organizer: $("edOrganizer").value.trim(),
         address: $("edAddress").value.trim(),
         mapsUrl: $("edMapsUrl").value.trim(),
+        customCrowdText: $("edCustomCrowd").value.trim(),
         image: $("edImage").value.trim(),
         url: $("edUrl").value.trim(),
         summary: $("edSummary").value.trim(),

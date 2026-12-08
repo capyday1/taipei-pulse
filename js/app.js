@@ -319,6 +319,24 @@
   ];
 
   function estimateDailyCrowd(ev) {
+    // 請求上架類：除非 Admin 手動填寫 customCrowdText，否則預估人數留空
+    if (ev.customCrowdText && String(ev.customCrowdText).trim()) {
+      const txt = String(ev.customCrowdText).trim();
+      const m = txt.match(/\d[\d,]*/);
+      const parsedEst = m ? Number(m[0].replace(/,/g, "")) : 0;
+      return {
+        est: parsedEst,
+        level: parsedEst >= 3000 ? 4 : parsedEst >= 900 ? 3 : parsedEst >= 300 ? 2 : 1,
+        icon: "✦",
+        label: txt,
+        shortText: txt,
+        detailText: txt
+      };
+    }
+    if (ev.category === "請求上架類") {
+      return { est: 0, level: 0, icon: "", label: "", shortText: "", detailText: "" };
+    }
+
     const venueBlob = `${ev.venue || ""} ${ev.address || ""} ${ev.title || ""}`;
     const titleBlob = `${ev.title || ""} ${ev.summary || ""}`;
     const timing = getEventTiming(ev);
@@ -386,18 +404,19 @@
       reasons.push("倒數一週收尾潮");
     }
 
-    let raw = Math.round(base * mult);
+    // 整體預估人數減半校準（避免高估）
+    let raw = Math.round(base * mult * 0.5);
 
     // 若來源為臺北市政府大型群聚申報，依自治條例法定人數門檻校準底線
     if (ev.officialCrowdTier === "申請") {
-      if (raw < 4000) raw = 4000;
+      if (raw < 3000) raw = 3000;
       reasons.unshift("市府「申請」級（法定 3,000+ 人）");
     } else if (ev.officialCrowdTier === "備查") {
-      if (raw < 1500) raw = 1500;
+      if (raw < 1000) raw = 1000;
       reasons.unshift("市府「備查」級（法定 1,000–3,000 人）");
     }
 
-    raw = Math.max(40, Math.min(45000, raw));
+    raw = Math.max(20, Math.min(25000, raw));
     // 四捨五入成乾淨的估算數字
     const est = raw >= 10000 ? Math.round(raw / 1000) * 1000
       : raw >= 1000 ? Math.round(raw / 100) * 100
@@ -943,7 +962,9 @@
       const wxPillHtml = wxFirst
         ? `<span class="card-wx-pill mono" title="中央氣象署 7 天預報">${wxEmoji(wxFirst.dayWx)} ${esc(wxFirst.label.split(" ")[0])} ${esc(wxFirst.dayWx)} ${esc(wxFirst.dayTemp)}</span>`
         : "";
-      const crowdChip = `<span class="crowd-chip lv-${crowd.level} mono" title="${esc(crowd.detailText)}">${esc(crowd.shortText)}</span>`;
+      const crowdChip = crowd.shortText
+        ? `<span class="crowd-chip lv-${crowd.level} mono" title="${esc(crowd.detailText)}">${esc(crowd.shortText)}</span>`
+        : "";
       const userKm = getUserDistKm(ev);
       const userDistPill = userKm !== null ? `<span class="user-dist-pill mono">🧭 ${esc(formatUserDist(userKm))}</span>` : "";
       const mrtLineHtml = mrt ? `<div class="card-meta-line muted mono"><span class="mrt-line-dots">${mrt.dotsHtml}</span>${esc(mrt.shortText)}</div>` : "";
@@ -1267,7 +1288,9 @@
     $("detailPrice").textContent = ev.priceText || "依官網公告";
     $("detailDayNight").textContent = attr.dayNightLabel;
     $("detailSpace").textContent = attr.spaceLabel;
-    $("detailCrowd").textContent = estimateDailyCrowd(ev).detailText;
+    const crowdInfo = estimateDailyCrowd(ev);
+    $("detailCrowd").textContent = crowdInfo.detailText || "";
+    $("detailCrowd").closest(".meta-item").classList.toggle("hidden", !crowdInfo.detailText);
     $("detailPlace").textContent = [ev.venue, ev.address].filter(Boolean).join(" — ");
     const uKm = getUserDistKm(ev);
     const uDistNote = uKm !== null ? ` ｜ 🧭 ${formatUserDist(uKm)}` : "";
