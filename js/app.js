@@ -1621,6 +1621,21 @@
   }
 
   function bindEvents() {
+    $("btnShareSite").addEventListener("click", async () => {
+      const shareText = `Hi~! 推薦你這個「雙北市實體活動搜尋器」，台北新北展覽、市集、演唱會、捷運距離跟7天天氣一次查完：\n${SITE_ORIGIN}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ text: shareText });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        showToast("已複製搜尋器推薦訊息與網址，貼給朋友吧 🔗");
+      } catch {
+        window.prompt("複製分享訊息與連結：", shareText);
+      }
+    });
     $("btnBrandHub").addEventListener("click", () => {
       $("brandOverlay").classList.remove("hidden");
     });
