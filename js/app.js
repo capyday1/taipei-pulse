@@ -575,12 +575,13 @@
     };
   }
 
-  // 一鍵分享連結：永遠指向「我們自己的網站」（正式上線導向獨立 SEO 活動頁，本地支援 ?event= 直連）
+  const SITE_ORIGIN = "https://taipeipulse.win";
+
+  // 一鍵分享連結：永遠指向正式主網域 https://taipeipulse.win 的獨立 SEO 活動頁
   function buildShareUrl(ev) {
     const loc = window.location;
     if (loc.protocol === "http:" || loc.protocol === "https:") {
-      const base = loc.origin + loc.pathname.replace(/\/[^/]*$/, "");
-      return `${base}/events/${encodeURIComponent(ev.id)}.html`;
+      return `${SITE_ORIGIN}/events/${encodeURIComponent(ev.id)}.html`;
     }
     const baseHref = loc.href.split("?")[0].split("#")[0];
     return `${baseHref}?event=${encodeURIComponent(ev.id)}`;
@@ -590,8 +591,8 @@
 
   function buildLineShareUrl(ev) {
     const shareUrl = buildShareUrl(ev);
-    const text = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}`;
-    return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
+    const fullText = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}\n${shareUrl}`;
+    return `https://line.me/R/share?text=${encodeURIComponent(fullText)}`;
   }
 
   function getNearbyEvents(ev, limit = 4) {
@@ -1816,8 +1817,14 @@
 
     $("btnShareFilters").addEventListener("click", async () => {
       syncFiltersToUrl();
-      const shareUrl = window.location.href;
+      const shareUrl = `${SITE_ORIGIN}/${window.location.search}`;
       const shareText = `${SHARE_INTRO}\n${shareUrl}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ text: shareText });
+          return;
+        } catch {}
+      }
       try {
         await navigator.clipboard.writeText(shareText);
         showToast("已複製推薦訊息與篩選網址，直接貼給朋友吧 🔗");
@@ -1940,9 +1947,14 @@
       const shareBtn = e.target.closest("[data-post-share]");
       if (shareBtn) {
         const pid = shareBtn.dataset.postShare;
-        const base = window.location.href.split("?")[0].split("#")[0];
-        const shareUrl = `${base}?event=${encodeURIComponent(state.activeEventId)}&post=${encodeURIComponent(pid)}`;
+        const shareUrl = `${SITE_ORIGIN}/?event=${encodeURIComponent(state.activeEventId)}&post=${encodeURIComponent(pid)}`;
         const shareText = `${SHARE_INTRO}\n${shareUrl}`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ text: shareText });
+            return;
+          } catch {}
+        }
         try {
           await navigator.clipboard.writeText(shareText);
           showToast("已複製推薦訊息與貼文本站連結 🔗");
@@ -2018,10 +2030,11 @@
       const ev = state.db.events.find((x) => x.id === state.activeEventId);
       if (!ev) return;
       const shareUrl = buildShareUrl(ev);
-      const shareText = `${SHARE_INTRO}\n【${ev.title}】\n${shareUrl}`;
+      const shareText = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}\n${shareUrl}`;
       if (navigator.share) {
         try {
-          await navigator.share({ title: ev.title, text: `${SHARE_INTRO}\n【${ev.title}】${ev.timeText} · ${ev.venue}`, url: shareUrl });
+          // 只傳合併後的 text（含網址），避免手機分享至 LINE 時 LINE 吃掉文字只留網址
+          await navigator.share({ text: shareText });
           return;
         } catch {}
       }
