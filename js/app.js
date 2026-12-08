@@ -2083,14 +2083,67 @@
         if (key === "inbox") closeOverlay("inboxOverlay");
         if (key === "correction") closeOverlay("correctionOverlay");
         if (key === "report") closeOverlay("reportOverlay");
+        if (key === "pwa") closeOverlay("pwaOverlay");
       });
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["detailOverlay", "authOverlay", "sourcesOverlay", "inboxOverlay", "correctionOverlay", "reportOverlay"].forEach(closeOverlay);
+        ["detailOverlay", "authOverlay", "sourcesOverlay", "inboxOverlay", "correctionOverlay", "reportOverlay", "pwaOverlay"].forEach(closeOverlay);
       }
     });
+  }
+
+  // PWA Service Worker 註冊與雙平台「安裝到主畫面」處理
+  let deferredInstallPrompt = null;
+  function initPwaInstall() {
+    if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const installBtn = $("btnInstallApp");
+    const footerLink = $("footerInstallApp");
+    if (isStandalone) {
+      if (installBtn) installBtn.classList.add("hidden");
+      if (footerLink) footerLink.classList.add("hidden");
+      return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIos && installBtn) {
+      installBtn.classList.remove("hidden");
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.classList.add("hidden");
+      if (footerLink) footerLink.classList.add("hidden");
+      showToast("已成功安裝「雙北活動搜尋」到主畫面 📲");
+    });
+
+    async function triggerInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch {}
+        deferredInstallPrompt = null;
+      } else {
+        $("pwaOverlay").classList.remove("hidden");
+      }
+    }
+
+    if (installBtn) installBtn.addEventListener("click", triggerInstall);
+    if (footerLink) {
+      footerLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        triggerInstall();
+      });
+    }
   }
 
   async function loadDatabase() {
@@ -2113,6 +2166,7 @@
 
   async function boot() {
     initTheme();
+    initPwaInstall();
     initIdentity();
     bindEvents();
     // 同步載入靜態活動檔與 Supabase 全站雲端統計／登入階段
