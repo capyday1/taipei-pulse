@@ -243,8 +243,15 @@
   }
 
   function buildGoogleMapsUrl(ev) {
-    const q = encodeURIComponent(`${ev.venue || ""} ${ev.address || ev.city || ""}`.trim());
-    return `https://www.google.com/maps/search/?api=1&query=${q}`;
+    if (ev.mapsUrl && /^https?:\/\//i.test(String(ev.mapsUrl).trim())) {
+      return String(ev.mapsUrl).trim();
+    }
+    const addr = String(ev.address || "").trim();
+    const venue = String(ev.venue || "").trim();
+    // 若有明確街道地址（含路/街/大道/段/號），優先直接以地址導航，確保 Admin 修改地址後 Google Maps 立即同步
+    const hasStreetAddr = /[路街道巷弄號]/.test(addr);
+    const target = hasStreetAddr ? addr : (`${venue} ${addr || ev.city || ""}`.trim());
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(target)}`;
   }
 
   const DAY_MS = 86400000;

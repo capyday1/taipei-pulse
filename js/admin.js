@@ -204,6 +204,7 @@
     $("edVenue").value = ev.venue || "";
     $("edOrganizer").value = ev.organizer || "";
     $("edAddress").value = ev.address || "";
+    $("edMapsUrl").value = ev.mapsUrl || "";
     $("edImage").value = ev.image || "";
     $("edUrl").value = ev.url || "";
     $("edSummary").value = ev.summary || "";
@@ -393,6 +394,7 @@
         venue: $("edVenue").value.trim(),
         organizer: $("edOrganizer").value.trim(),
         address: $("edAddress").value.trim(),
+        mapsUrl: $("edMapsUrl").value.trim(),
         image: $("edImage").value.trim(),
         url: $("edUrl").value.trim(),
         summary: $("edSummary").value.trim(),
