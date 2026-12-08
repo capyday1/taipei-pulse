@@ -73,7 +73,13 @@
   function loadSaved() {
     try {
       const raw = JSON.parse(localStorage.getItem(getSavedKey()) || "[]");
-      state.savedSet = new Set(Array.isArray(raw) ? raw : []);
+      const base = Array.isArray(raw) ? raw : [];
+      if (!state.user && window.TPStore) {
+        const fromCookie = TPStore.readGuestCookie("tp_guest_saved");
+        state.savedSet = new Set([...base, ...fromCookie]);
+      } else {
+        state.savedSet = new Set(base);
+      }
     } catch {
       state.savedSet = new Set();
     }
@@ -81,7 +87,11 @@
   }
 
   function persistSaved() {
-    localStorage.setItem(getSavedKey(), JSON.stringify([...state.savedSet]));
+    const arr = [...state.savedSet];
+    localStorage.setItem(getSavedKey(), JSON.stringify(arr));
+    if (!state.user && window.TPStore) {
+      TPStore.writeGuestCookie("tp_guest_saved", arr);
+    }
     $("savedBadge").textContent = String(state.savedSet.size);
   }
 

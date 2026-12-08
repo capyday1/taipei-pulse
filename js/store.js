@@ -46,6 +46,26 @@ window.TPStore = (() => {
     localStorage.setItem(key, JSON.stringify(val));
   }
 
+  // 180 天效期訪客 Cookie 雙重備份（上限保留近 60 筆以符合瀏覽器 4KB Cookie 限制）
+  function readGuestCookie(name) {
+    try {
+      const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+      if (!m) return [];
+      const arr = JSON.parse(decodeURIComponent(m[1]));
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+  function writeGuestCookie(name, arr) {
+    try {
+      const trimmed = Array.isArray(arr) ? [...new Set(arr)].slice(0, 60) : [];
+      const encoded = encodeURIComponent(JSON.stringify(trimmed));
+      const sec = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${name}=${encoded}; Path=/; Max-Age=15552000; SameSite=Lax${sec}`;
+    } catch {}
+  }
+
   function getUser() {
     return readJson(KEYS.user, null);
   }
@@ -77,7 +97,13 @@ window.TPStore = (() => {
   function getLikesMap() { return readJson(KEYS.eventLikes, {}); }
   function getEventLikes(eventId) { return Number(getLikesMap()[eventId] || 0); }
   function getUserLikedEvents(user) {
-    return new Set(readJson(KEYS.userLikedEvents + getUserKey(user), []));
+    const key = getUserKey(user);
+    const local = readJson(KEYS.userLikedEvents + key, []);
+    if (key === "guest") {
+      const fromCookie = readGuestCookie("tp_guest_likes");
+      return new Set([...(Array.isArray(local) ? local : []), ...fromCookie]);
+    }
+    return new Set(Array.isArray(local) ? local : []);
   }
   function toggleEventLike(eventId, user) {
     const map = getLikesMap();
@@ -92,7 +118,9 @@ window.TPStore = (() => {
       liked = true;
     }
     writeJson(KEYS.eventLikes, map);
-    writeJson(KEYS.userLikedEvents + getUserKey(user), [...set]);
+    const uKey = getUserKey(user);
+    writeJson(KEYS.userLikedEvents + uKey, [...set]);
+    if (uKey === "guest") writeGuestCookie("tp_guest_likes", [...set]);
     if (window.TPSupabase && TPSupabase.isOnline()) {
       TPSupabase.bumpStat(eventId, "likes", liked ? 1 : -1);
       if (user && user.id) TPSupabase.syncEventLike(user.id, eventId, liked);
@@ -359,6 +387,7 @@ window.TPStore = (() => {
 
   return {
     KEYS,
+    readGuestCookie, writeGuestCookie,
     getLocalAdminEmail, setLocalAdminEmail,
     getUser, setUser, isAdmin, getUserKey,
     getEventLikes, getUserLikedEvents, toggleEventLike,

@@ -118,19 +118,39 @@ window.TPSupabase = (() => {
       };
       TPStore.setUser(userObj);
 
-      // 同步該會員的雲端收藏＆喜歡清單
+      // 同步該會員的雲端收藏＆喜歡清單，並自動無縫合併訪客期間的暫存收藏與點讚
       const [favRes, likeRes] = await Promise.all([
         client.from("user_favorites").select("event_id").eq("user_id", u.id),
         client.from("user_event_likes").select("event_id").eq("user_id", u.id)
       ]);
-      if (!favRes.error && Array.isArray(favRes.data)) {
-        const cloudFavs = favRes.data.map((x) => x.event_id);
-        localStorage.setItem(TPStore.KEYS.savedPrefix + userObj.email, JSON.stringify(cloudFavs));
+      const cloudFavs = (!favRes.error && Array.isArray(favRes.data)) ? favRes.data.map((x) => x.event_id) : [];
+      const cloudLikes = (!likeRes.error && Array.isArray(likeRes.data)) ? likeRes.data.map((x) => x.event_id) : [];
+
+      let guestFavs = [];
+      try { guestFavs = JSON.parse(localStorage.getItem(TPStore.KEYS.savedPrefix + "guest") || "[]"); } catch {}
+      guestFavs = [...new Set([...guestFavs, ...TPStore.readGuestCookie("tp_guest_saved")])];
+      const newFavs = guestFavs.filter((eid) => !cloudFavs.includes(eid));
+      if (newFavs.length > 0) {
+        try {
+          await client.from("user_favorites").upsert(newFavs.map((eid) => ({ user_id: u.id, event_id: eid })));
+        } catch {}
+        localStorage.removeItem(TPStore.KEYS.savedPrefix + "guest");
+        TPStore.writeGuestCookie("tp_guest_saved", []);
       }
-      if (!likeRes.error && Array.isArray(likeRes.data)) {
-        const cloudLikes = likeRes.data.map((x) => x.event_id);
-        localStorage.setItem(TPStore.KEYS.userLikedEvents + userObj.email, JSON.stringify(cloudLikes));
+      localStorage.setItem(TPStore.KEYS.savedPrefix + userObj.email, JSON.stringify([...new Set([...cloudFavs, ...newFavs])]));
+
+      let guestLikes = [];
+      try { guestLikes = JSON.parse(localStorage.getItem(TPStore.KEYS.userLikedEvents + "guest") || "[]"); } catch {}
+      guestLikes = [...new Set([...guestLikes, ...TPStore.readGuestCookie("tp_guest_likes")])];
+      const newLikes = guestLikes.filter((eid) => !cloudLikes.includes(eid));
+      if (newLikes.length > 0) {
+        try {
+          await client.from("user_event_likes").upsert(newLikes.map((eid) => ({ user_id: u.id, event_id: eid })));
+        } catch {}
+        localStorage.removeItem(TPStore.KEYS.userLikedEvents + "guest");
+        TPStore.writeGuestCookie("tp_guest_likes", []);
       }
+      localStorage.setItem(TPStore.KEYS.userLikedEvents + userObj.email, JSON.stringify([...new Set([...cloudLikes, ...newLikes])]));
       return userObj;
     } catch (err) {
       console.warn("[TPSupabase] syncAuthSession error:", err);

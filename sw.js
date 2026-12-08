@@ -1,5 +1,5 @@
 /* 雙北市實體活動搜尋器 (TAIPEI-PULSE) — PWA Service Worker */
-const CACHE_NAME = "tppulse-shell-v10";
+const CACHE_NAME = "tppulse-shell-v11";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
