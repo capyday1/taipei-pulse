@@ -1585,6 +1585,23 @@
   }
 
   function bindEvents() {
+    $("btnBrandHub").addEventListener("click", () => {
+      $("brandOverlay").classList.remove("hidden");
+    });
+    $("btnBrandInbox").addEventListener("click", () => {
+      closeOverlay("brandOverlay");
+      openInboxSheet("建議改進");
+    });
+    $("btnDonateCoffee").addEventListener("click", () => {
+      const DONATE_URL = ""; // 之後填入 Portaly / Buy Me a Coffee 連結即可直接開啟
+      if (DONATE_URL) {
+        window.open(DONATE_URL, "_blank", "noopener,noreferrer");
+      } else {
+        closeOverlay("brandOverlay");
+        openInboxSheet("談合作");
+        showToast("感謝支持卡皮88 ☕！目前可先透過信箱留言，贊助連結即將上線");
+      }
+    });
     $("btnTheme").addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next);
@@ -2007,12 +2024,13 @@
         if (key === "correction") closeOverlay("correctionOverlay");
         if (key === "report") closeOverlay("reportOverlay");
         if (key === "pwa") closeOverlay("pwaOverlay");
+        if (key === "brand") closeOverlay("brandOverlay");
       });
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["detailOverlay", "authOverlay", "sourcesOverlay", "inboxOverlay", "correctionOverlay", "reportOverlay", "pwaOverlay"].forEach(closeOverlay);
+        ["detailOverlay", "authOverlay", "sourcesOverlay", "inboxOverlay", "correctionOverlay", "reportOverlay", "pwaOverlay", "brandOverlay"].forEach(closeOverlay);
       }
     });
   }

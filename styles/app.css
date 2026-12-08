@@ -1735,6 +1735,73 @@ html, body {
   100% { transform: translateX(260%); }
 }
 
+/* 可點擊品牌按鈕與請喝咖啡 Donate 按鈕 */
+.brand-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.brand-btn:active .brand-logo { transform: scale(0.94); }
+
+.btn-coffee {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #b45309;
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  color: #451a03;
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-family: inherit;
+  box-shadow: 0 3px 0 #92400e, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+}
+.btn-coffee:active { transform: translateY(2px); }
+
+/* 手機版極致瘦身：頂部僅留 Logo（點擊開品牌＆站長卡皮88專頁）＋ 底部懸浮列超薄橫向膠囊 */
+@media (max-width: 639px) {
+  .app-shell {
+    padding: 8px 12px 68px;
+  }
+  .top-bar {
+    top: 6px;
+    padding: 6px 10px;
+    border-radius: 18px;
+  }
+  .brand-text {
+    display: none;
+  }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .floating-dock {
+    bottom: 8px;
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 999px;
+  }
+  .dock-btn {
+    flex-direction: row !important;
+    padding: 6px 12px !important;
+    gap: 5px !important;
+    font-size: 0.78rem !important;
+    min-width: auto !important;
+  }
+  .dock-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
 .stats-left {
   display: flex;
   align-items: center;

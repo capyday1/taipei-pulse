@@ -47,13 +47,13 @@
   <div class="app-shell">
     <!-- 頂部極簡玻璃導覽列 -->
     <header class="top-bar glass-panel">
-      <div class="brand">
+      <button id="btnBrandHub" class="brand brand-btn" type="button" title="雙北市實體活動搜尋器 · 站長卡皮88專頁" aria-label="雙北市實體活動搜尋器 品牌與站長卡皮88專頁">
         <img class="brand-logo" src="./assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
-        <div>
+        <div class="brand-text">
           <h1 class="brand-title">雙北市實體活動搜尋器</h1>
           <p class="brand-sub mono">TAIPEI-PULSE</p>
         </div>
-      </div>
+      </button>
 
       <div class="top-actions">
         <button id="btnInbox" class="icon-pill" type="button" title="建議改進／合作洽談／活動上架信箱" aria-label="站長信箱">
@@ -465,6 +465,40 @@
           <p class="forum-hint">累積達 3 次檢舉系統將自動暫時隱藏該則貼文，並通知 Admin 永久刪除。</p>
           <button class="btn-danger" type="submit">送出檢舉</button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 品牌與站長「卡皮88」專頁彈窗（點擊 Logo 開啟） -->
+  <div id="brandOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="雙北市實體活動搜尋器與站長卡皮88">
+    <div class="sheet-backdrop" data-close="brand"></div>
+    <div class="sheet-panel glass-panel compact-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>關於本站・站長卡皮88</h3>
+        <button class="close-circle" type="button" data-close="brand" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-scroll" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;">
+        <div class="loader-logo-wrap" style="width:82px;height:82px;border-radius:20px;animation:none;">
+          <img class="loader-logo" src="./assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
+        </div>
+        <div>
+          <h2 style="margin:0;font-size:1.18rem;font-weight:800;">雙北市實體活動搜尋器</h2>
+          <p class="mono muted" style="margin:3px 0 0;font-size:0.78rem;letter-spacing:0.12em;">TAIPEI-PULSE</p>
+        </div>
+        <p class="forum-hint" style="text-align:left;width:100%;">
+          嗨！我是站長 <strong>卡皮88</strong> 🦫<br/>
+          這個小工具每天早上自動幫大家整理台北與新北 25 個官方＆場館活動、捷運步行距離和 7 天天氣，希望讓雙北人 30 秒就能決定出門去哪玩！
+        </p>
+        <div style="display:flex;flex-direction:column;gap:9px;width:100%;">
+          <button id="btnBrandInbox" class="btn-primary" type="button" style="width:100%;">✉️ 私訊站長卡皮88（建議／合作／上架活動）</button>
+          <button id="btnDonateCoffee" class="btn-coffee" type="button" style="width:100%;">☕ 覺得好用？請卡皮88喝杯咖啡（支持維護）</button>
+        </div>
+        <div class="footer-links muted" style="margin-top:4px;">
+          <a href="./about.html">關於本站</a>
+          <a href="./privacy.html">隱私權政策</a>
+          <a href="./disclaimer.html">免責聲明</a>
+        </div>
       </div>
     </div>
   </div>
