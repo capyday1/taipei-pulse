@@ -1592,16 +1592,6 @@
       closeOverlay("brandOverlay");
       openInboxSheet("建議改進");
     });
-    $("btnDonateCoffee").addEventListener("click", () => {
-      const DONATE_URL = ""; // 之後填入 Portaly / Buy Me a Coffee 連結即可直接開啟
-      if (DONATE_URL) {
-        window.open(DONATE_URL, "_blank", "noopener,noreferrer");
-      } else {
-        closeOverlay("brandOverlay");
-        openInboxSheet("談合作");
-        showToast("感謝支持卡皮88 ☕！目前可先透過信箱留言，贊助連結即將上線");
-      }
-    });
     $("btnTheme").addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next);
