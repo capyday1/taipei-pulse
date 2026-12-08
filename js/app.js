@@ -659,7 +659,7 @@
     return `${baseHref}?event=${encodeURIComponent(ev.id)}`;
   }
 
-  const SHARE_INTRO = "Hi~! 我用雙北市實體活動搜尋器找到這個活動，你幫我看一下";
+  const SHARE_INTRO = "Hi~! 我用雙北市實體活動搜尋器找到這個活動，一起來看一下!!";
 
   function buildLineShareUrl(ev) {
     const shareUrl = buildShareUrl(ev);
