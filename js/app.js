@@ -38,10 +38,7 @@
     activeEventId: null,
     user: null,
     anonCode: "",
-    savedSet: new Set(),
-    map: null,
-    tileLayer: null,
-    markerLayer: null
+    savedSet: new Set()
   };
 
   const $ = (id) => document.getElementById(id);
@@ -149,7 +146,6 @@
     $("iconMoon").classList.toggle("hidden", mode === "light");
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute("content", mode === "dark" ? "#070b14" : "#eef2f8");
-    updateMapTiles();
   }
 
   function formatIsoShort(iso) {
@@ -1035,96 +1031,6 @@
     grid.innerHTML = chunks.join("");
   }
 
-  function ensureMap() {
-    if (state.map || typeof L === "undefined") return;
-    state.map = L.map("leafletMap", { zoomControl: false }).setView([25.042, 121.535], 12);
-    L.control.zoom({ position: "topright" }).addTo(state.map);
-    if (typeof L.markerClusterGroup === "function") {
-      state.markerLayer = L.markerClusterGroup({
-        maxClusterRadius: 42,
-        spiderfyOnMaxZoom: true,
-        showCoverageOnHover: false,
-        iconCreateFunction: (cluster) => L.divIcon({
-          html: `<div class="pulse-cluster">${cluster.getChildCount()}</div>`,
-          className: "",
-          iconSize: [40, 40]
-        })
-      }).addTo(state.map);
-    } else {
-      state.markerLayer = L.layerGroup().addTo(state.map);
-    }
-    updateMapTiles();
-  }
-
-  function updateMapTiles() {
-    if (!state.map || typeof L === "undefined") return;
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const url = isDark
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-    if (state.tileLayer) state.map.removeLayer(state.tileLayer);
-    state.tileLayer = L.tileLayer(url, {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-      maxZoom: 18
-    }).addTo(state.map);
-  }
-
-  function renderMap(events) {
-    ensureMap();
-    if (!state.map || !state.markerLayer) return;
-    state.markerLayer.clearLayers();
-    $("mapPreviewCard").classList.add("hidden");
-
-    const bounds = [];
-    for (const ev of events) {
-      if (!ev.lat || !ev.lng) continue;
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="pulse-marker ${ev.priceType === "free" ? "free" : ""}">${esc(ev.category || "活動")}</div>`,
-        iconSize: [58, 24],
-        iconAnchor: [29, 12]
-      });
-      const marker = L.marker([ev.lat, ev.lng], { icon }).addTo(state.markerLayer);
-      marker.on("click", () => showMapPreview(ev));
-      bounds.push([ev.lat, ev.lng]);
-    }
-    if (bounds.length > 0) {
-      state.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
-    }
-    setTimeout(() => state.map.invalidateSize(), 120);
-  }
-
-  function showMapPreview(ev) {
-    const card = $("mapPreviewCard");
-    const imgUrl = cleanImgUrl(ev.image);
-    const thumb = imgUrl
-      ? `<img class="map-preview-thumb" src="${esc(imgUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />`
-      : "";
-    card.innerHTML = `
-      <div class="card-top">
-        <div class="badge-row">
-          <span class="badge">${esc(ev.category)}</span>
-          <span class="badge city">${esc(ev.city)} ${esc(ev.district || "")}</span>
-          <span class="price-pill mono ${ev.priceType === "free" ? "free" : ""}">${esc(ev.priceText)}</span>
-        </div>
-        <button class="close-circle" type="button" id="btnClosePreview" aria-label="關閉預覽">✕</button>
-      </div>
-      <div class="map-preview-row">
-        ${thumb}
-        <div style="min-width:0;flex:1;">
-          <strong style="font-size:0.96rem;display:block;">${esc(ev.title)}</strong>
-          <div class="mono muted" style="font-size:0.78rem;margin-top:3px;">◷ ${esc(ev.timeText)} · ◎ ${esc(ev.venue)}</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:2px;">
-        <button class="btn-primary compact" type="button" id="btnPreviewDetail" style="flex:1;">查看詳情與討論區</button>
-        <a class="btn-glass" href="${esc(buildGoogleMapsUrl(ev))}" target="_blank" rel="noopener noreferrer" style="padding:8px 12px;">導航 ↗</a>
-      </div>`;
-    card.classList.remove("hidden");
-    $("btnClosePreview").addEventListener("click", () => card.classList.add("hidden"));
-    $("btnPreviewDetail").addEventListener("click", () => openDetail(ev.id));
-  }
-
   function countActiveFilters() {
     let n = 0;
     if (state.query.trim()) n++;
@@ -1269,7 +1175,6 @@
     syncFilterStatusUI();
     syncFiltersToUrl();
     renderList(filtered);
-    if (state.view === "map") renderMap(filtered);
   }
 
   function toggleSave(eventId) {
@@ -1611,13 +1516,9 @@
     }
   }
 
-  function setView(view) {
-    state.view = view;
-    $("listView").classList.toggle("hidden", view !== "list");
-    $("mapView").classList.toggle("hidden", view !== "map");
-    $("dockList").classList.toggle("active", view === "list" && !state.savedOnly);
-    $("dockMap").classList.toggle("active", view === "map");
-    $("dockSaved").classList.toggle("active", view === "list" && state.savedOnly);
+  function setView() {
+    $("dockList").classList.toggle("active", !state.savedOnly);
+    $("dockSaved").classList.toggle("active", state.savedOnly);
     renderAll();
   }
 
@@ -1902,13 +1803,17 @@
     $("dockList").addEventListener("click", () => {
       state.savedOnly = false;
       syncQuickChipUI();
-      setView("list");
+      setView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
-    $("dockMap").addEventListener("click", () => setView("map"));
     $("dockSaved").addEventListener("click", () => {
       state.savedOnly = true;
       syncQuickChipUI();
-      setView("list");
+      setView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    $("dockTop").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
     $("btnDetailSave").addEventListener("click", () => {
