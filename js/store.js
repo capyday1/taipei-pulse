@@ -350,8 +350,8 @@ window.TPStore = (() => {
   }
 
   function isAdsEnabled() {
-    const v = localStorage.getItem(KEYS.adPreview);
-    return v === null ? true : v === "true";
+    // 正式拿到 Google AdSense Publisher ID 前預設關閉假廣告預覽框，避免影響訪客體驗與 AdSense 審核
+    return localStorage.getItem(KEYS.adPreview) === "true";
   }
   function setAdsEnabled(flag) {
     localStorage.setItem(KEYS.adPreview, flag ? "true" : "false");
