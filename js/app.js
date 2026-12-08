@@ -610,6 +610,44 @@
   }
 
   const SITE_ORIGIN = "https://taipeipulse.win";
+  const IS_MOBILE_UA = /android|iphone|ipad|ipod/i.test(navigator.userAgent || "");
+
+  async function copyTextReliable(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {}
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      if (ok) return true;
+    } catch {}
+    return false;
+  }
+
+  async function shareOrCopy(text, okMsg) {
+    if (IS_MOBILE_UA && navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const copied = await copyTextReliable(text);
+    if (copied) showToast(okMsg);
+    else window.prompt("請手動複製以下分享訊息與連結：", text);
+  }
 
   // 一鍵分享連結：永遠指向正式主網域 https://taipeipulse.win 的獨立 SEO 活動頁
   function buildShareUrl(ev) {
@@ -625,8 +663,11 @@
 
   function buildLineShareUrl(ev) {
     const shareUrl = buildShareUrl(ev);
-    const fullText = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}\n${shareUrl}`;
-    return `https://line.me/R/share?text=${encodeURIComponent(fullText)}`;
+    const bodyText = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}`;
+    if (IS_MOBILE_UA) {
+      return `https://line.me/R/share?text=${encodeURIComponent(bodyText + "\n" + shareUrl)}`;
+    }
+    return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(bodyText)}`;
   }
 
   function getNearbyEvents(ev, limit = 4) {
@@ -1658,18 +1699,7 @@
   function bindEvents() {
     $("btnShareSite").addEventListener("click", async () => {
       const shareText = `Hi~! 推薦你這個「雙北市實體活動搜尋器」，台北新北展覽、市集、演唱會、捷運距離跟7天天氣一次查完：\n${SITE_ORIGIN}`;
-      if (navigator.share) {
-        try {
-          await navigator.share({ text: shareText });
-          return;
-        } catch {}
-      }
-      try {
-        await navigator.clipboard.writeText(shareText);
-        showToast("已複製搜尋器推薦訊息與網址，貼給朋友吧 🔗");
-      } catch {
-        window.prompt("複製分享訊息與連結：", shareText);
-      }
+      await shareOrCopy(shareText, "已複製搜尋器推薦訊息與網址，可直接貼給朋友 🔗");
     });
     $("btnBrandHub").addEventListener("click", () => {
       $("brandOverlay").classList.remove("hidden");
@@ -1817,18 +1847,7 @@
       syncFiltersToUrl();
       const shareUrl = `${SITE_ORIGIN}/${window.location.search}`;
       const shareText = `${SHARE_INTRO}\n${shareUrl}`;
-      if (navigator.share) {
-        try {
-          await navigator.share({ text: shareText });
-          return;
-        } catch {}
-      }
-      try {
-        await navigator.clipboard.writeText(shareText);
-        showToast("已複製推薦訊息與篩選網址，直接貼給朋友吧 🔗");
-      } catch {
-        window.prompt("複製此分享訊息與連結：", shareText);
-      }
+      await shareOrCopy(shareText, "已複製推薦訊息與篩選網址，直接貼給朋友吧 🔗");
     });
 
     $("categoryChips").addEventListener("click", (e) => {
@@ -1949,18 +1968,7 @@
         const pid = shareBtn.dataset.postShare;
         const shareUrl = `${SITE_ORIGIN}/?event=${encodeURIComponent(state.activeEventId)}&post=${encodeURIComponent(pid)}`;
         const shareText = `${SHARE_INTRO}\n${shareUrl}`;
-        if (navigator.share) {
-          try {
-            await navigator.share({ text: shareText });
-            return;
-          } catch {}
-        }
-        try {
-          await navigator.clipboard.writeText(shareText);
-          showToast("已複製推薦訊息與貼文本站連結 🔗");
-        } catch {
-          window.prompt("複製貼文分享訊息與連結：", shareText);
-        }
+        await shareOrCopy(shareText, "已複製推薦訊息與貼文本站連結 🔗");
         return;
       }
       const repBtn = e.target.closest("[data-post-report]");
@@ -2031,19 +2039,7 @@
       if (!ev) return;
       const shareUrl = buildShareUrl(ev);
       const shareText = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}\n${shareUrl}`;
-      if (navigator.share) {
-        try {
-          // 只傳合併後的 text（含網址），避免手機分享至 LINE 時 LINE 吃掉文字只留網址
-          await navigator.share({ text: shareText });
-          return;
-        } catch {}
-      }
-      try {
-        await navigator.clipboard.writeText(shareText);
-        showToast("已複製推薦訊息與活動連結，貼給朋友吧！");
-      } catch {
-        window.prompt("複製以下分享訊息與活動連結：", shareText);
-      }
+      await shareOrCopy(shareText, "已複製推薦訊息與本站連結，可直接貼給朋友 🔗");
     });
 
     $("nearbyList").addEventListener("click", (e) => {
