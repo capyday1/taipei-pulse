@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin 管理員後台｜雙北市實體活動搜尋器</title>
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="top-bar glass-panel">
+      <a href="./index.html" class="brand" style="text-decoration:none;color:inherit;">
+        <span class="brand-dot"></span>
+        <div>
+          <h1 class="brand-title">雙北市實體活動搜尋器</h1>
+          <p class="brand-sub mono">TAIPEI-PULSE · ADMIN 後台</p>
+        </div>
+      </a>
+      <div class="top-actions">
+        <a href="./index.html" class="auth-pill" style="text-decoration:none;">← 回前台</a>
+        <button id="btnAdminLogout" class="auth-pill hidden" type="button">登出</button>
+      </div>
+    </header>
+
+    <!-- Admin Google 登入驗證門檻 -->
+    <section id="adminLoginGate" class="static-card glass-panel" style="max-width:480px;margin:32px auto;">
+      <h1>🛡️ Admin 管理員登入</h1>
+      <p>管理員後台僅限授權之 <strong>Google 帳號</strong>進入（公開程式碼已移除明碼私人信箱；正式上線透過 Supabase Google OAuth + 後端 RLS 強制驗證）。</p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+        <form id="adminLoginForm" class="comment-form">
+          <label class="meta-label">站長 Google Email（首次輸入將綁定本機管理員）</label>
+          <input id="adminEmailInput" type="email" placeholder="請輸入您的站長 Google 信箱" required />
+          <button class="btn-google" type="submit">G 以 Google 管理員帳號登入後台</button>
+        </form>
+        <p id="adminLoginError" class="muted" style="color:#dc2626;font-size:0.82rem;margin:0;"></p>
+      </div>
+    </section>
+
+    <!-- Admin 主控台 -->
+    <main id="adminDashboard" class="hidden" style="margin-top:16px;">
+      <!-- 總覽 KPI -->
+      <section class="admin-stat-grid">
+        <div class="admin-stat-card glass-panel">
+          <span class="meta-label">收錄活動總數</span>
+          <span id="statEvents" class="admin-stat-num mono">0</span>
+        </div>
+        <div class="admin-stat-card glass-panel">
+          <span class="meta-label">待審貼文檢舉</span>
+          <span id="statReports" class="admin-stat-num mono" style="color:#dc2626;">0</span>
+        </div>
+        <div class="admin-stat-card glass-panel">
+          <span class="meta-label">待處理修正／下架</span>
+          <span id="statCorrections" class="admin-stat-num mono" style="color:#ea580c;">0</span>
+        </div>
+        <div class="admin-stat-card glass-panel">
+          <span class="meta-label">未讀站長私訊</span>
+          <span id="statInbox" class="admin-stat-num mono" style="color:#059669;">0</span>
+        </div>
+      </section>
+
+      <!-- 快捷開關列：滑動廣告開關 + 匯出修改資料 -->
+      <section class="glass-panel" style="padding:12px 16px;border-radius:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <span class="meta-value" style="font-weight:700;">目前登入：<span id="adminWho" class="mono accent"></span></span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="btnToggleAds" class="chip" type="button">滑動廣告預覽：開啟</button>
+          <button id="btnNewEventToggle" class="btn-primary compact" type="button">＋ 手動上架新活動</button>
+        </div>
+      </section>
+
+      <!-- 手動上架新活動表單（可收合） -->
+      <section id="newEventPanel" class="static-card glass-panel hidden" style="margin-top:12px;">
+        <h2 style="margin-top:0;">＋ 手動上架雙北實體活動</h2>
+        <form id="newEventForm" class="admin-edit-grid">
+          <input id="neTitle" class="full" type="text" placeholder="活動名稱 *" required />
+          <select id="neCity">
+            <option value="台北市">台北市</option>
+            <option value="新北市">新北市</option>
+          </select>
+          <select id="neCategory">
+            <option value="展覽">展覽</option>
+            <option value="市集">市集</option>
+            <option value="音樂演唱會">音樂演唱會</option>
+            <option value="商展">商展</option>
+            <option value="節慶">節慶</option>
+            <option value="表演藝術">表演藝術</option>
+            <option value="親子">親子</option>
+          </select>
+          <input id="neStart" type="date" required />
+          <input id="neEnd" type="date" required />
+          <input id="neVenue" type="text" placeholder="場館名稱（例如：華山1914） *" required />
+          <input id="neAddress" type="text" placeholder="完整地址（例如：台北市中正區八德路一段1號）" />
+          <input id="nePrice" type="text" placeholder="票價（例如：免費入場 / NT$ 350）" />
+          <input id="neOrganizer" type="text" placeholder="主辦單位" />
+          <input id="neImage" class="full" type="url" placeholder="主視覺海報圖片網址 (https://...)" />
+          <input id="neUrl" class="full" type="url" placeholder="官方網站／售票連結 (https://...)" />
+          <textarea id="neSummary" class="full" rows="3" placeholder="活動簡介"></textarea>
+          <div class="full" style="display:flex;gap:8px;">
+            <button class="btn-primary" type="submit">立即發布到前台</button>
+            <button id="btnCancelNewEvent" class="btn-glass" type="button">取消</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 4 大管理分頁 -->
+      <nav class="admin-tabs" id="adminTabs">
+        <button class="chip active" data-tab="events" type="button">📋 活動管理與修改</button>
+        <button class="chip" data-tab="posts" type="button">🚩 討論貼文與檢舉審核</button>
+        <button class="chip" data-tab="corrections" type="button">🛠️ 提報修正／下架建議</button>
+        <button class="chip" data-tab="inbox" type="button">✉️ 站長私訊信箱</button>
+      </nav>
+
+      <!-- 分頁內容容器 -->
+      <section id="tabContent" class="glass-panel" style="padding:16px;border-radius:22px;"></section>
+    </main>
+  </div>
+
+  <!-- 活動單筆編輯抽屜 -->
+  <div id="editEventOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="編輯活動資訊">
+    <div class="sheet-backdrop" id="editBackdrop"></div>
+    <div class="sheet-panel glass-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>✏️ 手動修改活動資訊</h3>
+        <button id="btnCloseEdit" class="close-circle" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-scroll">
+        <form id="editEventForm" class="admin-edit-grid">
+          <input id="edId" type="hidden" />
+          <label class="full"><span class="meta-label">活動名稱</span><input id="edTitle" type="text" required /></label>
+          <label><span class="meta-label">顯示日期文字</span><input id="edTimeText" type="text" /></label>
+          <label><span class="meta-label">票價資訊</span><input id="edPriceText" type="text" /></label>
+          <label><span class="meta-label">場館</span><input id="edVenue" type="text" /></label>
+          <label><span class="meta-label">主辦單位</span><input id="edOrganizer" type="text" /></label>
+          <label class="full"><span class="meta-label">地址</span><input id="edAddress" type="text" /></label>
+          <label class="full"><span class="meta-label">主視覺圖片網址</span><input id="edImage" type="url" /></label>
+          <label class="full"><span class="meta-label">官方連結</span><input id="edUrl" type="url" /></label>
+          <label class="full"><span class="meta-label">活動簡介</span><textarea id="edSummary" rows="3"></textarea></label>
+          <label class="full" style="display:flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:700;color:#dc2626;">
+            <input id="edHidden" type="checkbox" style="width:auto;" /> 手動下架隱藏此活動（前台不顯示）
+          </label>
+          <div class="full" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+            <button class="btn-primary" type="submit">💾 儲存修改（立即套用前台）</button>
+            <button id="btnResetOverride" class="btn-glass" type="button">還原爬蟲原始資料</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./data/events.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "_comment": "正式購買網域與申請 Google AdSense 後，修改 siteUrl、contactEmail 與 ads 欄位並執行刷新即可全站套用！（請勿將私人管理員信箱公開寫在前端程式碼內，正式上線請由 Supabase RLS 驗證管理員身份）",
+  "siteName": "雙北市實體活動搜尋器｜TAIPEI-PULSE",
+  "shortName": "雙北市實體活動搜尋器",
+  "subtitle": "TAIPEI-PULSE",
+  "siteUrl": "https://example.com",
+  "contactEmail": "service@example.com",
+  "ads": {
+    "enabled": true,
+    "infeedInterval": 6,
+    "adsenseClient": "",
+    "infeedSlot": "",
+    "detailSlot": ""
+  },
+  "description": "即時彙整台北市與新北市展覽、市集、演唱會、商展、親子與節慶實體活動，提供預估人潮排序、捷運路線距離篩選、中央氣象署7天預報、日夜與室內外篩選、互動地圖與匿名討論區。"
+}

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F5FA" />
+  <title>雙北市實體活動搜尋器｜TAIPEI-PULSE</title>
+  <meta name="description" content="即時彙整台北市與新北市展覽、市集、演唱會、商展與節慶實體活動，提供預估人潮排序、捷運路線距離篩選、中央氣象署7天預報、互動地圖與匿名討論區。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="雙北市實體活動搜尋器｜TAIPEI-PULSE" />
+  <meta property="og:description" content="一鍵找台北與新北最熱鬧或最安靜的實體活動：捷運分線篩選、雨天救星、7天氣象預報、Google日曆與互動地圖。" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <!-- 柔和未來光暈背景層 -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- 頂部極簡玻璃導覽列 -->
+    <header class="top-bar glass-panel">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1 class="brand-title">雙北市實體活動搜尋器</h1>
+          <p class="brand-sub mono">TAIPEI-PULSE</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnInbox" class="icon-pill" type="button" title="建議改進／合作洽談／活動上架信箱" aria-label="站長信箱">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        </button>
+        <button id="btnSources" class="icon-pill hidden" type="button" title="資料來源與每日刷新狀態（僅限 Admin）" aria-label="資料來源">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+        </button>
+        <button id="btnTheme" class="icon-pill" type="button" title="切換冷白／深夜玻璃模式" aria-label="切換主題">
+          <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <svg id="iconMoon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a id="btnAdminLink" href="./admin.html" class="icon-pill hidden" title="進入 Admin 管理員後台" aria-label="Admin 後台" style="text-decoration:none;">🛡️</a>
+        <button id="btnAuth" class="auth-pill" type="button">
+          <span class="avatar-dot" id="authDot"></span>
+          <span id="authLabel">登入收藏</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 搜尋、排序與快篩膠囊控制區 -->
+    <section class="controls-wrap">
+      <div class="search-row glass-panel">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" type="search" placeholder="搜尋活動名稱、場館、主辦單位、關鍵字…" autocomplete="off" />
+        <button id="btnClearSearch" class="clear-btn hidden" type="button" aria-label="清除搜尋">✕</button>
+      </div>
+
+      <!-- 雙北與核心決策快篩（手機首屏即刻可用） -->
+      <div class="chip-scroller" id="quickChips" role="group" aria-label="快速篩選">
+        <button class="chip active" data-filter="city" data-val="all" type="button">全部雙北</button>
+        <button class="chip" data-filter="city" data-val="台北市" type="button">台北市</button>
+        <button class="chip" data-filter="city" data-val="新北市" type="button">新北市</button>
+        <span class="chip-divider"></span>
+        <button class="chip" data-toggle="hotTop30" type="button">🔥 熱門活動</button>
+        <button class="chip" data-toggle="weekend" type="button">本週末</button>
+        <button class="chip" id="btnNearMe" data-action="nearMe" type="button" title="使用手機 GPS 定位，顯示距你最近的活動">🧭 離我最近</button>
+        <button class="chip" data-toggle="rainySavior" type="button" title="室內活動＋離捷運最近優先推薦">☔ 雨天救星</button>
+        <button class="chip" data-toggle="free" type="button">免費入場</button>
+        <button class="chip" data-toggle="endingSoon" type="button" title="7 天內即將結束，把握最後機會">⏳ 即將結束</button>
+        <button class="chip" data-toggle="savedOnly" type="button">★ 我的收藏</button>
+      </div>
+
+      <!-- 自訂日期搜尋（預設今天） -->
+      <div class="date-row">
+        <div class="chip-scroller compact" id="dateChips" role="group" aria-label="活動日期篩選">
+          <label class="date-pick-wrap" id="datePickWrap">
+            <span class="date-prefix">📅 活動日期</span>
+            <input id="dateInput" type="date" aria-label="選擇活動日期" />
+          </label>
+          <button class="chip" data-date="today" type="button">今天</button>
+          <button class="chip" data-date="tomorrow" type="button">明天</button>
+          <button class="chip" data-date="all" type="button">不限日期</button>
+        </div>
+      </div>
+
+      <!-- 行政區動態快選（選取台北市／新北市後自動展開） -->
+      <div class="district-row hidden" id="districtRow">
+        <div class="chip-scroller compact" id="districtChips" role="group" aria-label="行政區篩選"></div>
+      </div>
+
+      <!-- 主題分類獨立一列（完整展寬不擠壓） -->
+      <div class="category-row">
+        <div class="chip-scroller compact" id="categoryChips" role="group" aria-label="主題分類"></div>
+      </div>
+
+      <!-- 手機版進階篩選展開開關（桌機版自動常駐展開） -->
+      <div class="adv-toggle-row">
+        <button id="btnToggleAdvFilters" class="adv-toggle-btn" type="button" aria-expanded="false" aria-controls="advancedFiltersPanel">
+          <span>🎛️ 捷運分線・日夜・室內外篩選</span>
+          <span id="advFilterBadge" class="adv-badge hidden mono">0</span>
+          <span id="advChevron" class="adv-chevron">▾</span>
+        </button>
+      </div>
+
+      <!-- 進階篩選區（捷運路線顏色＋距離、日夜間＆室內外） -->
+      <div id="advancedFiltersPanel" class="adv-filters-panel">
+        <div class="space-time-row">
+          <div class="chip-scroller compact" id="spaceTimeChips" role="group" aria-label="時段與空間篩選">
+            <button class="chip" data-toggle="daytime" type="button">☀ 日間</button>
+            <button class="chip" data-toggle="nighttime" type="button">☾ 夜間</button>
+            <span class="chip-divider"></span>
+            <button class="chip" data-toggle="indoor" type="button">⌂ 室內</button>
+            <button class="chip" data-toggle="outdoor" type="button">🌿 戶外</button>
+          </div>
+        </div>
+
+        <div class="transit-row">
+          <div class="chip-scroller compact" id="transitChips" role="group" aria-label="大眾交通與捷運路線篩選">
+            <button class="chip active" data-mrt-line="all" type="button">🚇 全部路線</button>
+            <button class="chip" data-mrt-line="blue" type="button"><span class="mrt-dot mrt-blue"></span>藍線 板南</button>
+            <button class="chip" data-mrt-line="red" type="button"><span class="mrt-dot mrt-red"></span>紅線 淡水信義</button>
+            <button class="chip" data-mrt-line="green" type="button"><span class="mrt-dot mrt-green"></span>綠線 松山新店</button>
+            <button class="chip" data-mrt-line="orange" type="button"><span class="mrt-dot mrt-orange"></span>橘線 中和新蘆</button>
+            <button class="chip" data-mrt-line="brown" type="button"><span class="mrt-dot mrt-brown"></span>棕線 文湖</button>
+            <button class="chip" data-mrt-line="yellow" type="button"><span class="mrt-dot mrt-yellow"></span>黃線 環狀</button>
+            <button class="chip" data-mrt-line="rail" type="button"><span class="mrt-dot mrt-rail"></span>機捷／台鐵</button>
+            <span class="chip-divider"></span>
+            <button class="chip" data-mrt-dist="5" type="button">🚶 5分內超近</button>
+            <button class="chip" data-mrt-dist="10" type="button">🚶 10分內</button>
+            <button class="chip" data-mrt-dist="15" type="button">🚌 15分內</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 排序下拉選單獨立一列 -->
+      <div class="sort-row">
+        <label class="sort-select-wrap" aria-label="排序方式">
+          <span class="sort-prefix">排序</span>
+          <select id="sortSelect">
+            <option value="crowdDesc" selected>🔥 最熱鬧優先（人潮多→少）</option>
+            <option value="crowdAsc">🤫 最安靜優先（人潮少→多）</option>
+            <option value="nearestMe">🧭 離我最近優先（GPS 定位）</option>
+            <option value="nearestMrt">🚇 離捷運最近優先（交通最方便）</option>
+            <option value="mostLiked">❤️ 最多人喜歡（喜歡人數）</option>
+            <option value="mostViewed">👁 最多人觀看（觀看數）</option>
+            <option value="featured">智慧推薦（倒數／短期＋主視覺）</option>
+            <option value="soonest">倒數＆近期優先（長展期墊後）</option>
+            <option value="newest">最新收錄</option>
+            <option value="freeFirst">免費優先</option>
+            <option value="mostDiscussed">討論最熱</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- 狀態摘要儀表列＋一鍵清除與分享篩選 -->
+      <div class="stats-ribbon">
+        <div class="stats-left">
+          <span id="resultCount" class="mono">0 場活動</span>
+          <button id="btnClearAllFilters" class="btn-reset-pill hidden" type="button">↺ 清除條件</button>
+          <button id="btnShareFilters" class="btn-share-filter-pill hidden" type="button" title="複製目前篩選條件網址分享給朋友">🔗 分享此篩選</button>
+        </div>
+        <span id="lastUpdatedLabel" class="mono muted">尚未同步</span>
+      </div>
+    </section>
+
+    <!-- 主內容區：清單模式 / 地圖模式 -->
+    <main class="main-stage">
+      <section id="listView" class="events-grid" aria-live="polite"></section>
+
+      <section id="mapView" class="map-stage hidden" aria-label="雙北活動地圖">
+        <div id="leafletMap" class="leaflet-box"></div>
+        <div id="mapPreviewCard" class="map-preview glass-panel hidden"></div>
+      </section>
+    </main>
+
+    <!-- 網站頁尾（SEO 主題入口與 AdSense 合規政策連結） -->
+    <footer class="site-footer glass-panel">
+      <div class="footer-links">
+        <a href="./topics/taipei-weekend.html">本週末活動精選</a>
+        <a href="./topics/taipei-city-events.html">台北市活動</a>
+        <a href="./topics/new-taipei-events.html">新北市活動</a>
+        <a href="./topics/mrt-blue-line-events.html">板南線活動</a>
+        <a href="./topics/mrt-red-line-events.html">淡水信義線活動</a>
+        <a href="./topics/exhibitions-taipei.html">雙北展覽總整理</a>
+        <a href="./topics/family-kids-events.html">雙北親子活動</a>
+        <a href="./topics/rainy-indoor.html">雨天室內好去處</a>
+        <a href="./topics/night-events.html">雙北夜間活動</a>
+        <a href="./topics/free-events.html">雙北免費活動</a>
+      </div>
+      <div class="footer-links muted">
+        <a href="#" id="footerInboxLink">✉️ 建議改進／合作／活動上架信箱</a>
+        <a href="./admin.html">🛡️ Admin 管理員後台</a>
+        <a href="./about.html">關於本站</a>
+        <a href="./privacy.html">隱私權政策</a>
+        <a href="./disclaimer.html">資料來源與免責聲明</a>
+      </div>
+      <p class="footer-copy muted">TP·PULSE 雙北實體活動搜尋器 · 彙整公開展演資訊並導流原官網</p>
+    </footer>
+
+    <!-- 底部浮動視圖切換膠囊（手機拇指黃金區） -->
+    <nav class="floating-dock glass-panel" aria-label="檢視切換">
+      <button id="dockList" class="dock-btn active" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>清單</span>
+      </button>
+      <button id="dockMap" class="dock-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span>地圖</span>
+      </button>
+      <button id="dockSaved" class="dock-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>收藏 <em id="savedBadge" class="mono">0</em></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 活動詳情與匿名討論區抽屜（Bottom Sheet / Modal） -->
+  <div id="detailOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="sheet-backdrop" data-close="detail"></div>
+    <article class="sheet-panel glass-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-badges" id="detailBadges"></div>
+        <button class="close-circle" type="button" data-close="detail" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="sheet-scroll">
+        <div id="detailHeroWrap" class="detail-hero-wrap hidden">
+          <img id="detailHero" class="detail-hero" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+        </div>
+        <h2 id="detailTitle" class="detail-title"></h2>
+        <div class="detail-engagement-bar">
+          <button id="btnDetailLike" class="like-pill" type="button">♡ 喜歡 <span id="detailLikeCount" class="mono">0</span></button>
+          <span class="view-pill mono">👁 觀看 <strong id="detailViewCount">0</strong></span>
+          <button id="btnReportCorrection" class="btn-subtle-warn" type="button">🛠️ 提報修正／下架</button>
+        </div>
+        <p id="detailSummary" class="detail-summary"></p>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">時間</span>
+            <span id="detailTime" class="meta-value mono"></span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">票價</span>
+            <span id="detailPrice" class="meta-value mono"></span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">時段屬性</span>
+            <span id="detailDayNight" class="meta-value"></span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">空間屬性</span>
+            <span id="detailSpace" class="meta-value"></span>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-label">預估單日人潮（預估人數 僅供參考）</span>
+            <span id="detailCrowd" class="meta-value"></span>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-label">地點</span>
+            <span id="detailPlace" class="meta-value"></span>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-label">最近捷運／交通</span>
+            <span id="detailMrt" class="meta-value mono"></span>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-label">主辦單位</span>
+            <span id="detailOrganizer" class="meta-value"></span>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-label">資料來源</span>
+            <span id="detailSource" class="meta-value muted"></span>
+          </div>
+        </div>
+
+        <!-- 中央氣象署 7 天內活動日預估天氣（自動配對活動日期與縣市） -->
+        <section id="detailWeatherBox" class="weather-box hidden" aria-label="活動日氣象預報"></section>
+
+        <!-- 行動按鈕列：一鍵 Google 日曆、Google Maps 導航、一鍵分享（連回本站）、收藏、原官網 -->
+        <div class="action-grid">
+          <a id="btnGcal" class="btn-primary" target="_blank" rel="noopener noreferrer">
+            + 加入 Google 日曆
+          </a>
+          <a id="btnGmaps" class="btn-glass" target="_blank" rel="noopener noreferrer">
+            Google Maps 導航
+          </a>
+          <a id="btnShareLine" class="btn-line" target="_blank" rel="noopener noreferrer">
+            LINE 分享給朋友
+          </a>
+          <button id="btnCopyLink" class="btn-glass" type="button">
+            🔗 複製本站連結
+          </button>
+          <button id="btnDetailSave" class="btn-glass" type="button">
+            ★ 收藏活動
+          </button>
+          <a id="btnOfficial" class="btn-glass" target="_blank" rel="noopener noreferrer">
+            前往原官網 ↗
+          </a>
+        </div>
+
+        <!-- 同場館／附近順遊活動（增加站內探索與 SEO 內連） -->
+        <section id="nearbySection" class="nearby-section hidden">
+          <h3 class="section-mini-title">附近順遊／同場館活動</h3>
+          <div id="nearbyList" class="nearby-list"></div>
+        </section>
+
+        <!-- 詳情頁廣告位（討論區上方，AdSense 預留） -->
+        <div id="detailAdSlot" class="ad-banner-slot hidden"></div>
+
+        <!-- 獨立活動匿名討論區 -->
+        <section class="forum-section">
+          <div class="forum-head">
+            <h3>活動討論區 <span id="commentCount" class="mono accent">0</span></h3>
+            <span class="anon-tag mono" id="anonIdentity"></span>
+          </div>
+          <p class="forum-hint">免登入匿名留言：分享排隊現況、交通心得、揪團或避雷情報（本地原型暫存於瀏覽器）。</p>
+
+          <form id="commentForm" class="comment-form">
+            <div class="comment-inputs">
+              <input id="commentNick" type="text" maxlength="20" placeholder="匿名代號（留空自動配發）" />
+              <textarea id="commentText" rows="2" maxlength="300" placeholder="寫下關於這場活動的情報或提問…" required></textarea>
+            </div>
+            <div class="comment-foot">
+              <span id="charCounter" class="mono muted">0 / 300</span>
+              <button class="btn-primary compact" type="submit">匿名送出</button>
+            </div>
+          </form>
+
+          <div id="commentList" class="comment-list"></div>
+        </section>
+      </div>
+    </article>
+  </div>
+
+  <!-- 模擬登入與會員收藏抽屜 -->
+  <div id="authOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="會員登入">
+    <div class="sheet-backdrop" data-close="auth"></div>
+    <div class="sheet-panel glass-panel compact-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>會員收藏同步</h3>
+        <button class="close-circle" type="button" data-close="auth" aria-label="關閉">✕</button>
+      </div>
+      <div id="authBody" class="sheet-scroll"></div>
+    </div>
+  </div>
+
+  <!-- 資料來源與刷新狀態抽屜 -->
+  <div id="sourcesOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="資料來源清單">
+    <div class="sheet-backdrop" data-close="sources"></div>
+    <div class="sheet-panel glass-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>雙北公開資料來源</h3>
+        <button class="close-circle" type="button" data-close="sources" aria-label="關閉">✕</button>
+      </div>
+      <div id="sourcesBody" class="sheet-scroll"></div>
+    </div>
+  </div>
+
+  <!-- 建議改進／合作／活動上架私訊信箱抽屜 -->
+  <div id="inboxOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="站長信箱">
+    <div class="sheet-backdrop" data-close="inbox"></div>
+    <div class="sheet-panel glass-panel compact-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>✉️ 聯絡站長／建議改進／活動上架</h3>
+        <button class="close-circle" type="button" data-close="inbox" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-scroll">
+        <p class="forum-hint">歡迎私訊 Admin 提出功能建議、廣告與品牌合作洽談，或免費申請雙北實體活動上架（訊息會直接送達 Admin 後台信箱）。</p>
+        <form id="inboxForm" class="comment-form">
+          <label class="meta-label">訊息分類</label>
+          <select id="inboxCategory" class="form-select">
+            <option value="建議改進">💡 功能建議與改進</option>
+            <option value="談合作">🤝 商務合作／廣告贊助</option>
+            <option value="上架活動">📌 主辦單位申請活動上架</option>
+          </select>
+          <input id="inboxSubject" type="text" maxlength="80" placeholder="主旨（例如：希望新增某場館／欲洽談活動上架）" required />
+          <textarea id="inboxMessage" rows="4" maxlength="800" placeholder="請詳細說明內容（若申請上架活動，請附上活動名稱、日期、地點、票價與官方連結）…" required></textarea>
+          <input id="inboxContact" type="text" maxlength="80" placeholder="您的聯絡方式（Email 或 LINE ID，選填）" />
+          <button class="btn-primary" type="submit">送出私訊給 Admin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提報正確資訊／下架建議抽屜 -->
+  <div id="correctionOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="提報正確資訊">
+    <div class="sheet-backdrop" data-close="correction"></div>
+    <div class="sheet-panel glass-panel compact-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>🛠️ 提報正確資訊／下架建議</h3>
+        <button class="close-circle" type="button" data-close="correction" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-scroll">
+        <p id="correctionTargetTitle" class="meta-value" style="font-weight:700;"></p>
+        <form id="correctionForm" class="comment-form">
+          <label class="meta-label">回報類型</label>
+          <select id="correctionType" class="form-select">
+            <option value="修改資訊">✏️ 時間／地點／票價／內容有誤</option>
+            <option value="下架建議">🗑️ 活動已取消／延期／重複（建議下架）</option>
+            <option value="補充資料">🖼️ 補充官方網址或主視覺圖片</option>
+          </select>
+          <textarea id="correctionMessage" rows="4" maxlength="500" placeholder="請填寫正確資訊或下架原因，管理員審核後會立即修正…" required></textarea>
+          <input id="correctionContact" type="text" maxlength="80" placeholder="聯絡信箱（選填，方便回覆處理進度）" />
+          <button class="btn-primary" type="submit">提交給 Admin 審核</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 檢舉討論貼文抽屜 -->
+  <div id="reportOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-label="檢舉貼文">
+    <div class="sheet-backdrop" data-close="report"></div>
+    <div class="sheet-panel glass-panel compact-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>🚩 檢舉不當或廣告貼文</h3>
+        <button class="close-circle" type="button" data-close="report" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-scroll">
+        <p id="reportPreview" class="comment-item muted" style="font-size:0.82rem;"></p>
+        <form id="reportForm" class="comment-form">
+          <label class="meta-label">檢舉原因</label>
+          <select id="reportReason" class="form-select">
+            <option value="廣告／詐騙洗版">🚫 商業廣告／博弈／詐騙連結洗版</option>
+            <option value="不實／誤導資訊">⚠️ 惡意造謠或錯誤活動資訊</option>
+            <option value="騷擾／不當言論">🔞 人身攻擊、仇恨或色情不當內容</option>
+          </select>
+          <p class="forum-hint">累積達 3 次檢舉系統將自動暫時隱藏該則貼文，並通知 Admin 永久刪除。</p>
+          <button class="btn-danger" type="submit">送出檢舉</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+  <script src="./data/events.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

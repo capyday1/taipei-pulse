@@ -1,0 +1,17 @@
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.log
+
+# Local secrets (never commit!)
+.env
+.env.local
+.env.*.local
+*.secret.json
+
+# IDE / workspace cache
+.vscode/
+.idea/

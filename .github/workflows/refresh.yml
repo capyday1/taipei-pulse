@@ -1,0 +1,49 @@
+name: Auto Refresh Taipei-NewTaipei Events & CWA Weather
+
+on:
+  schedule:
+    # 每天台灣時間 07:30（UTC 23:30）0 Token 增量更新全部 25 個雙北活動來源＋中央氣象署 7 天預報
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '執行模式（full = 全部活動＋氣象；weather = 僅更新 7 天氣象）'
+        required: false
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - weather
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run refresh script (0 AI Token)
+        shell: pwsh
+        run: |
+          if ("${{ github.event.inputs.mode }}" -eq "weather") {
+            ./scripts/refresh_events.ps1 -WeatherOnly
+          } else {
+            ./scripts/refresh_events.ps1
+          }
+
+      - name: Commit & push updated events, weather, and SEO pages
+        run: |
+          git config user.name "TAIPEI-PULSE Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/ events/ topics/ sitemap.xml robots.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto refresh Taipei/New Taipei events & CWA weather"
+            git push
+          else
+            echo "No changes to commit."
+          fi

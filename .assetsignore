@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+.assetsignore
+wrangler.jsonc
+scripts
+config
+README.md
+*.bat
+*.ps1

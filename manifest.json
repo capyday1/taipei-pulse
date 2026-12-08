@@ -1,0 +1,18 @@
+{
+  "name": "雙北市實體活動搜尋器 · TAIPEI-PULSE",
+  "short_name": "雙北活動搜尋",
+  "description": "極簡未來科技感雙北市實體大型活動搜尋、捷運路線篩選、地圖導覽、7日氣象與匿名討論器",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EEF2F8",
+  "theme_color": "#0066FF",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
