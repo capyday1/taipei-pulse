@@ -1,0 +1,31 @@
+[
+  {
+    "id": "req_gugong_badminton_365",
+    "title": "故宮羽球365天全年無休",
+    "category": "請求上架類",
+    "city": "台北市",
+    "district": "士林區",
+    "venue": "故宮羽球場（士林區）",
+    "address": "台北市士林區（點擊下方 Google Maps 導航）",
+    "mapsUrl": "https://maps.app.goo.gl/9djXL8dc4c9fJgir7",
+    "lat": 25.1024,
+    "lng": 121.5485,
+    "startDate": "2026-01-01T12:00:00+08:00",
+    "endDate": "2099-12-31T23:59:59+08:00",
+    "permanent": true,
+    "timeText": "每天 12:00 – 24:00（365天全年無休）",
+    "organizer": "索教練（故宮羽球）",
+    "priceType": "mixed",
+    "priceText": "臨打預約洽場主",
+    "priceMin": -1,
+    "summary": "每天都想臨打羽球嗎？\n馬上聯絡場主預約\n\n索教練\nLine: vincentso2\n手機：0952423195\nIG: chisosochi\nFB: Chi So",
+    "url": "https://maps.app.goo.gl/9djXL8dc4c9fJgir7",
+    "image": "./assets/event-gugong-badminton.jpg",
+    "tags": ["台北市", "士林區", "請求上架類", "室內", "夜間", "羽球臨打", "全年無休"],
+    "sourceId": "featured-request",
+    "sourceName": "請求上架類",
+    "priority": 100,
+    "firstSeenAt": "2026-12-09T03:26:00+08:00",
+    "isNew": true
+  }
+]

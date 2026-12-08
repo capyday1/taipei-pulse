@@ -181,6 +181,7 @@
   }
   // 活動檔期是否涵蓋指定日期
   function eventCoversDate(ev, ymd) {
+    if (ev.permanent) return true;
     const s = ev.startDate ? new Date(ev.startDate) : null;
     if (!s || Number.isNaN(s.getTime())) return false;
     const e = ev.endDate ? new Date(ev.endDate) : s;
@@ -218,6 +219,7 @@
   }
 
   function isThisWeekend(ev) {
+    if (ev.permanent) return true;
     const now = new Date();
     const day = now.getDay(); // 0 Sun .. 6 Sat
     const satOffset = day === 0 ? -1 : 6 - day;
@@ -864,7 +866,7 @@
     for (const ev of state.db.events) {
       counts.set(ev.category, (counts.get(ev.category) || 0) + 1);
     }
-    const ordered = ["all", "展覽", "市集", "音樂演唱會", "表演藝術", "節慶", "商展", "親子", "講座／手作", "其他"]
+    const ordered = ["all", "請求上架類", "展覽", "市集", "音樂演唱會", "表演藝術", "節慶", "商展", "親子", "講座／手作", "其他"]
       .filter((c) => c === "all" || counts.has(c));
 
     const html = ordered.map((c) => {
@@ -2137,11 +2139,24 @@
 
   async function loadDatabase() {
     // 優先使用 HTTP fetch（正式部署）；若使用者直接雙擊 index.html (file://)，無縫使用 data/events.js
+    let featured = [];
     if (window.location.protocol !== "file:") {
       try {
-        const res = await fetch("./data/events.json?t=" + Date.now());
+        const [res, fRes] = await Promise.all([
+          fetch("./data/events.json?t=" + Date.now()),
+          fetch("./data/featured_events.json?t=" + Date.now()).catch(() => null)
+        ]);
+        if (fRes && fRes.ok) {
+          const parsedF = await fRes.json();
+          if (Array.isArray(parsedF)) featured = parsedF;
+        }
         if (res.ok) {
           state.db = await res.json();
+          if (featured.length > 0) {
+            const existIds = new Set((state.db.events || []).map((e) => e.id));
+            const extra = featured.filter((f) => !existIds.has(f.id));
+            state.db.events = [...extra, ...(state.db.events || [])];
+          }
           return;
         }
       } catch {

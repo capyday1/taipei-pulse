@@ -937,7 +937,7 @@ html, body {
 }
 
 .detail-title { margin: 0; font-size: 1.25rem; line-height: 1.35; }
-.detail-summary { margin: 0; font-size: 0.9rem; line-height: 1.65; color: var(--text-sub); }
+.detail-summary { margin: 0; font-size: 0.9rem; line-height: 1.65; color: var(--text-sub); white-space: pre-line; }
 
 .meta-grid {
   display: grid;
