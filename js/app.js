@@ -23,8 +23,8 @@
     nighttime: false,
     indoor: false,
     outdoor: false,
-    hotTop30: false,
-    dateFilter: todayYmd(), // "YYYY-MM-DD" 或 "all"（不限日期），預設今天
+    hotTop30: true,
+    dateFilter: "all", // 預設不限日期＋熱門活動 TOP 30
     weekend: false,
     endingSoon: false,
     free: false,
@@ -1060,8 +1060,7 @@
     if (state.nighttime) n++;
     if (state.indoor) n++;
     if (state.outdoor) n++;
-    if (state.hotTop30) n++;
-    if (state.dateFilter !== todayYmd()) n++;
+    if (state.dateFilter !== "all") n++;
     if (state.weekend) n++;
     if (state.endingSoon) n++;
     if (state.free) n++;
@@ -1119,8 +1118,8 @@
       if (state.city !== "all") p.set("city", state.city);
       if (state.district !== "all") p.set("dist", state.district);
       if (state.category !== "all") p.set("cat", state.category);
-      if (state.hotTop30) p.set("hot", "1");
-      if (state.dateFilter !== todayYmd()) p.set("date", state.dateFilter);
+      if (!state.hotTop30) p.set("hot", "0");
+      if (state.dateFilter !== "all") p.set("date", state.dateFilter);
       if (state.weekend) p.set("weekend", "1");
       if (state.endingSoon) p.set("ending", "1");
       if (state.free) p.set("free", "1");
@@ -1145,12 +1144,13 @@
       if (p.get("city") === "台北市" || p.get("city") === "新北市") state.city = p.get("city");
       if (p.get("dist")) state.district = p.get("dist");
       if (p.get("cat")) state.category = p.get("cat");
-      if (p.get("hot") === "1") state.hotTop30 = true;
+      if (p.get("hot") === "0") state.hotTop30 = false;
+      else if (p.get("hot") === "1") state.hotTop30 = true;
+      else if (p.get("cat") || p.get("mrt") || p.get("date") || p.get("q") || p.get("weekend")) state.hotTop30 = false;
       const pd = p.get("date");
       if (pd === "all") state.dateFilter = "all";
       else if (pd && /^\d{4}-\d{2}-\d{2}$/.test(pd)) state.dateFilter = pd < todayYmd() ? todayYmd() : pd;
-      if (state.weekend) state.dateFilter = "all";
-      if (p.get("weekend") === "1") state.weekend = true;
+      if (p.get("weekend") === "1") { state.weekend = true; state.dateFilter = "all"; }
       if (p.get("ending") === "1") state.endingSoon = true;
       if (p.get("free") === "1") state.free = true;
       if (p.get("rainy") === "1") state.rainySavior = true;
@@ -1579,8 +1579,8 @@
     state.nighttime = false;
     state.indoor = false;
     state.outdoor = false;
-    state.hotTop30 = false;
-    state.dateFilter = todayYmd();
+    state.hotTop30 = true;
+    state.dateFilter = "all";
     state.weekend = false;
     state.endingSoon = false;
     state.free = false;
