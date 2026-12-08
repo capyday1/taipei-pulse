@@ -197,7 +197,7 @@ foreach ($ev in $events) {
     $mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + [Uri]::EscapeDataString("$($ev.venue) $($ev.address)".Trim())
     $gcalUrl = Get-GcalUrl $ev
     $wxHtml = Get-StaticWeatherHtml $ev $db.weather
-    $lineShareUrl = "https://social-plugins.line.me/lineit/share?url=" + [Uri]::EscapeDataString($pageCanonical) + "&text=" + [Uri]::EscapeDataString("【$($ev.title)】$($ev.timeText) · $($ev.venue)")
+    $lineShareUrl = "https://social-plugins.line.me/lineit/share?url=" + [Uri]::EscapeDataString($pageCanonical) + "&text=" + [Uri]::EscapeDataString("Hi~! 我用雙北市實體活動搜尋器找到這個活動，你幫我看一下`n【$($ev.title)】$($ev.timeText) · $($ev.venue)")
 
     # 挑選最多 4 個同城市且不同 ID 的推薦活動作 SEO 內連
     $cityPool = $byCity[$(if ($ev.city) { $ev.city } else { "台北市" })]

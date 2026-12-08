@@ -586,9 +586,11 @@
     return `${baseHref}?event=${encodeURIComponent(ev.id)}`;
   }
 
+  const SHARE_INTRO = "Hi~! 我用雙北市實體活動搜尋器找到這個活動，你幫我看一下";
+
   function buildLineShareUrl(ev) {
     const shareUrl = buildShareUrl(ev);
-    const text = `【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}\n來看看這場雙北活動＆討論區：`;
+    const text = `${SHARE_INTRO}\n【${ev.title}】\n📅 ${ev.timeText || "依官網"}\n📍 ${ev.venue || ev.city}`;
     return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
   }
 
@@ -1810,11 +1812,12 @@
     $("btnShareFilters").addEventListener("click", async () => {
       syncFiltersToUrl();
       const shareUrl = window.location.href;
+      const shareText = `${SHARE_INTRO}\n${shareUrl}`;
       try {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast("已複製目前篩選結果網址，直接貼給朋友即可看同一批活動 🔗");
+        await navigator.clipboard.writeText(shareText);
+        showToast("已複製推薦訊息與篩選網址，直接貼給朋友吧 🔗");
       } catch {
-        window.prompt("複製此篩選結果連結：", shareUrl);
+        window.prompt("複製此分享訊息與連結：", shareText);
       }
     });
 
@@ -1934,11 +1937,12 @@
         const pid = shareBtn.dataset.postShare;
         const base = window.location.href.split("?")[0].split("#")[0];
         const shareUrl = `${base}?event=${encodeURIComponent(state.activeEventId)}&post=${encodeURIComponent(pid)}`;
+        const shareText = `${SHARE_INTRO}\n${shareUrl}`;
         try {
-          await navigator.clipboard.writeText(shareUrl);
-          showToast("已複製此則貼文本站連結 🔗");
+          await navigator.clipboard.writeText(shareText);
+          showToast("已複製推薦訊息與貼文本站連結 🔗");
         } catch {
-          window.prompt("複製貼文連結：", shareUrl);
+          window.prompt("複製貼文分享訊息與連結：", shareText);
         }
         return;
       }
@@ -2009,17 +2013,18 @@
       const ev = state.db.events.find((x) => x.id === state.activeEventId);
       if (!ev) return;
       const shareUrl = buildShareUrl(ev);
+      const shareText = `${SHARE_INTRO}\n【${ev.title}】\n${shareUrl}`;
       if (navigator.share) {
         try {
-          await navigator.share({ title: ev.title, text: `${ev.timeText} · ${ev.venue}`, url: shareUrl });
+          await navigator.share({ title: ev.title, text: `${SHARE_INTRO}\n【${ev.title}】${ev.timeText} · ${ev.venue}`, url: shareUrl });
           return;
         } catch {}
       }
       try {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast("已複製本站活動連結，貼給朋友吧！");
+        await navigator.clipboard.writeText(shareText);
+        showToast("已複製推薦訊息與活動連結，貼給朋友吧！");
       } catch {
-        window.prompt("複製以下本站活動連結：", shareUrl);
+        window.prompt("複製以下分享訊息與活動連結：", shareText);
       }
     });
 

@@ -27,8 +27,13 @@ function redirectHtml(url, msg = "登入處理中…") {
 
 async function handleLineStart(request, env) {
   const origin = new URL(request.url).origin;
-  if (!env.LINE_CHANNEL_ID || !env.LINE_CHANNEL_SECRET || !env.SUPABASE_SECRET_KEY) {
-    return redirectHtml(`${origin}/index.html?auth_err=${encodeURIComponent("LINE 登入尚未完成後端金鑰設定")}`);
+  const supaKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  const missing = [];
+  if (!env.LINE_CHANNEL_ID) missing.push("LINE_CHANNEL_ID");
+  if (!env.LINE_CHANNEL_SECRET) missing.push("LINE_CHANNEL_SECRET");
+  if (!supaKey) missing.push("SUPABASE_SECRET_KEY");
+  if (missing.length > 0) {
+    return redirectHtml(`${origin}/index.html?auth_err=${encodeURIComponent("LINE 登入缺少 Cloudflare 變數：" + missing.join("、"))}`);
   }
   const state = crypto.randomUUID().replace(/-/g, "");
   const redirectUri = `${origin}/api/auth/line/callback`;
@@ -112,9 +117,10 @@ async function handleLineCallback(request, env) {
   }
 
   const supabaseUrl = (env.SUPABASE_URL || "https://iinwtsztamgolrvehvsi.supabase.co").replace(/\/+$/, "");
+  const supaSecret = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   const adminHeaders = {
-    apikey: env.SUPABASE_SECRET_KEY,
-    Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+    apikey: supaSecret,
+    Authorization: `Bearer ${supaSecret}`,
     "Content-Type": "application/json"
   };
 
