@@ -180,6 +180,14 @@ export default {
     if (url.pathname === "/api/auth/line/callback") {
       return handleLineCallback(request, env);
     }
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    // 若 /events/<id>.html 尚未產出靜態檔（例如剛上架的自主刊登或手動活動），自動導向首頁直開該活動詳情，永不 404
+    if (assetRes.status === 404) {
+      const m = url.pathname.match(/^\/events\/([^/]+)\.html$/i);
+      if (m) {
+        return Response.redirect(`${url.origin}/?event=${encodeURIComponent(decodeURIComponent(m[1]))}`, 302);
+      }
+    }
+    return assetRes;
   }
 };

@@ -649,10 +649,13 @@
     else window.prompt("請手動複製以下分享訊息與連結：", text);
   }
 
-  // 一鍵分享連結：永遠指向正式主網域 https://taipeipulse.win 的獨立 SEO 活動頁
+  // 一鍵分享連結：自主刊登／手動上架活動直連 ?event=（即時顯示最新上傳圖片與修改），其餘導向獨立 SEO 活動頁
   function buildShareUrl(ev) {
     const loc = window.location;
     if (loc.protocol === "http:" || loc.protocol === "https:") {
+      if (ev.category === "自主刊登" || ev.sourceId === "featured-request" || ev.sourceId === "admin-manual") {
+        return `${SITE_ORIGIN}/?event=${encodeURIComponent(ev.id)}`;
+      }
       return `${SITE_ORIGIN}/events/${encodeURIComponent(ev.id)}.html`;
     }
     const baseHref = loc.href.split("?")[0].split("#")[0];
