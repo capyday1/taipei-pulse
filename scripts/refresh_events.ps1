@@ -2313,13 +2313,13 @@ foreach ($src in $config.sources) {
     }
 }
 
-# 2.5 載入永久上架活動（data/featured_events.json：請求上架類，永不過期、優先度最高）
+# 2.5 載入永久上架活動（data/featured_events.json：自主刊登，永不過期、優先度最高）
 if (Test-Path $FeaturedJsonPath) {
     try {
         $featRaw = @(Get-Content -Path $FeaturedJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json)
         if ($featRaw.Count -gt 0) {
             $fetchedAll = $featRaw + $fetchedAll
-            Write-Host "  -> 載入 [請求上架類・永久活動] ... $($featRaw.Count) 筆" -ForegroundColor Green
+            Write-Host "  -> 載入 [自主刊登・永久活動] ... $($featRaw.Count) 筆" -ForegroundColor Green
         }
     } catch {
         Write-Warning "無法讀取 featured_events.json：$($_.Exception.Message)"

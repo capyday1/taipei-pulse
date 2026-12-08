@@ -319,7 +319,7 @@
   ];
 
   function estimateDailyCrowd(ev) {
-    // 請求上架類：除非 Admin 手動填寫 customCrowdText，否則預估人數留空
+    // 自主刊登：除非 Admin 手動填寫 customCrowdText，否則預估人數留空
     if (ev.customCrowdText && String(ev.customCrowdText).trim()) {
       const txt = String(ev.customCrowdText).trim();
       const m = txt.match(/\d[\d,]*/);
@@ -333,7 +333,7 @@
         detailText: txt
       };
     }
-    if (ev.category === "請求上架類") {
+    if (ev.category === "自主刊登") {
       return { est: 0, level: 0, icon: "", label: "", shortText: "", detailText: "" };
     }
 
@@ -926,7 +926,7 @@
     for (const ev of state.db.events) {
       counts.set(ev.category, (counts.get(ev.category) || 0) + 1);
     }
-    const ordered = ["all", "請求上架類", "展覽", "市集", "音樂演唱會", "表演藝術", "節慶", "商展", "親子", "講座／手作", "其他"]
+    const ordered = ["all", "自主刊登", "展覽", "市集", "音樂演唱會", "表演藝術", "節慶", "商展", "親子", "講座／手作", "其他"]
       .filter((c) => c === "all" || counts.has(c));
 
     const html = ordered.map((c) => {
