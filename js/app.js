@@ -893,7 +893,7 @@
       grid.innerHTML = `
         <div class="empty-state glass-panel">
           <h3>目前沒有符合條件的雙北活動</h3>
-          <p>試著放寬關鍵字、取消部分篩選條件，或執行「刷新活動資料.bat」抓取最新檔期。</p>
+          <p>${state.savedOnly ? "你目前還沒有收藏任何活動，點擊卡片右上角的 ☆ 即可加入收藏清單！" : "試著放寬關鍵字、將日期切換為「不限日期」，或點下方按鈕重設篩選。"}</p>
           <button id="btnResetFilters" class="btn-primary compact" type="button">重設所有篩選</button>
         </div>`;
       const resetBtn = $("btnResetFilters");
@@ -1522,6 +1522,35 @@
     renderAll();
   }
 
+  function openSavedOnlyView() {
+    state.query = "";
+    state.city = "all";
+    state.district = "all";
+    state.category = "all";
+    state.mrtLine = "all";
+    state.mrtMaxWalk = 0;
+    state.daytime = false;
+    state.nighttime = false;
+    state.indoor = false;
+    state.outdoor = false;
+    state.hotTop30 = false;
+    state.dateFilter = "all";
+    state.weekend = false;
+    state.endingSoon = false;
+    state.free = false;
+    state.rainySavior = false;
+    state.savedOnly = true;
+    state.visibleCount = 48;
+    $("searchInput").value = "";
+    $("btnClearSearch").classList.add("hidden");
+    syncQuickChipUI();
+    syncTransitChipUI();
+    syncDateUI();
+    renderDistrictChips();
+    renderCategoryChips();
+    setView();
+  }
+
   function resetFilters() {
     state.query = "";
     state.city = "all";
@@ -1652,6 +1681,10 @@
         renderDistrictChips();
       } else if (btn.dataset.toggle) {
         const key = btn.dataset.toggle;
+        if (key === "savedOnly" && !state.savedOnly) {
+          openSavedOnlyView();
+          return;
+        }
         state[key] = !state[key];
         // 開啟「本週末」時自動改為不限單日，避免與指定日期互相衝突
         if (key === "weekend" && state.weekend) {
@@ -1814,9 +1847,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
     $("dockSaved").addEventListener("click", () => {
-      state.savedOnly = true;
-      syncQuickChipUI();
-      setView();
+      openSavedOnlyView();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
     $("dockTop").addEventListener("click", () => {
