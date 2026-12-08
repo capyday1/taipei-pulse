@@ -3,7 +3,7 @@ window.TPSupabase = (() => {
   "use strict";
 
   const SUPABASE_URL = "https://iinwtsztamgolrvehvsi.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RWGAqHmZ05c5mdydjcd8-A_awXBu-gz";
+  const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlpbnd0c3p0YW1nb2xydmVodnNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzUyMzcsImV4cCI6MjExMjMxMTIzN30.34OCmkYfVlx8NxbMrk7gAT0KPOYD33aLMhJ8J1GxHYM";
 
   let client = null;
   if (typeof window.supabase !== "undefined" && window.supabase && typeof window.supabase.createClient === "function") {
