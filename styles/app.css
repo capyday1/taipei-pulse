@@ -641,7 +641,9 @@ html, body {
 
 .detail-hero-wrap {
   width: 100%;
+  flex-shrink: 0;
   aspect-ratio: 16 / 10;
+  min-height: 190px;
   max-height: 360px;
   border-radius: var(--radius-lg);
   overflow: hidden;

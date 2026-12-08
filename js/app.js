@@ -1300,11 +1300,12 @@
     const heroImg = $("detailHero");
     const heroUrl = cleanImgUrl(ev.image);
     if (heroUrl) {
+      heroWrap.classList.remove("hidden");
       heroImg.onerror = () => heroWrap.classList.add("hidden");
       heroImg.src = heroUrl;
       heroImg.alt = ev.title || "";
-      heroWrap.classList.remove("hidden");
     } else {
+      heroImg.onerror = null;
       heroImg.removeAttribute("src");
       heroWrap.classList.add("hidden");
     }

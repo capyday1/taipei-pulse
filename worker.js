@@ -167,6 +167,63 @@ async function handleLineCallback(request, env) {
   });
 }
 
+const PUBLIC_SUPA_URL = "https://iinwtsztamgolrvehvsi.supabase.co";
+const PUBLIC_SUPA_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlpbnd0c3p0YW1nb2xydmVodnNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzUyMzcsImV4cCI6MjExMjMxMTIzN30.34OCmkYfVlx8NxbMrk7gAT0KPOYD33aLMhJ8J1GxHYM";
+
+function escAttr(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+async function fetchEventMetaForOg(eventId, env, origin) {
+  let meta = { title: "", summary: "", image: "" };
+  const headers = { apikey: PUBLIC_SUPA_ANON, Authorization: `Bearer ${PUBLIC_SUPA_ANON}` };
+  try {
+    const [ovRes, custRes, featRes] = await Promise.all([
+      fetch(`${PUBLIC_SUPA_URL}/rest/v1/event_overrides?event_id=eq.${encodeURIComponent(eventId)}&select=data`, { headers }),
+      fetch(`${PUBLIC_SUPA_URL}/rest/v1/custom_events?id=eq.${encodeURIComponent(eventId)}&select=data`, { headers }),
+      env.ASSETS.fetch(new Request(`${origin}/data/featured_events.json`)).catch(() => null)
+    ]);
+    if (featRes && featRes.ok) {
+      const arr = await featRes.json();
+      const found = Array.isArray(arr) ? arr.find((x) => x.id === eventId) : null;
+      if (found) meta = { ...meta, ...found };
+    }
+    if (custRes && custRes.ok) {
+      const arr = await custRes.json();
+      if (Array.isArray(arr) && arr[0] && arr[0].data) meta = { ...meta, ...arr[0].data };
+    }
+    if (ovRes && ovRes.ok) {
+      const arr = await ovRes.json();
+      if (Array.isArray(arr) && arr[0] && arr[0].data) meta = { ...meta, ...arr[0].data };
+    }
+  } catch {}
+  return meta;
+}
+
+async function handleOgImage(request, env) {
+  const url = new URL(request.url);
+  const eventId = url.searchParams.get("id");
+  if (!eventId) return Response.redirect(`${url.origin}/assets/logo.jpg`, 302);
+  const meta = await fetchEventMetaForOg(eventId, env, url.origin);
+  const img = String(meta.image || "").trim();
+  const dataM = img.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (dataM) {
+    const mime = dataM[1];
+    const binStr = atob(dataM[2]);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+    return new Response(bytes, {
+      headers: { "Content-Type": mime, "Cache-Control": "public, max-age=1800" }
+    });
+  }
+  if (/^https?:\/\//i.test(img)) return Response.redirect(img, 302);
+  if (img.startsWith("./") || img.startsWith("/")) {
+    const abs = img.startsWith("./") ? `${url.origin}/${img.slice(2)}` : `${url.origin}${img}`;
+    return Response.redirect(abs, 302);
+  }
+  return Response.redirect(`${url.origin}/assets/logo.jpg`, 302);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -180,6 +237,34 @@ export default {
     if (url.pathname === "/api/auth/line/callback") {
       return handleLineCallback(request, env);
     }
+    if (url.pathname === "/api/og-image") {
+      return handleOgImage(request, env);
+    }
+
+    // 若分享連結帶有 ?event=<id>，動態注入該活動專屬的 LINE/FB 預覽標題、簡介與主視覺大圖
+    const sharedEventId = (url.pathname === "/" || url.pathname === "/index.html") ? url.searchParams.get("event") : null;
+    if (sharedEventId) {
+      const [indexRes, meta] = await Promise.all([
+        env.ASSETS.fetch(request),
+        fetchEventMetaForOg(sharedEventId, env, url.origin)
+      ]);
+      if (indexRes.ok && meta && meta.title) {
+        let html = await indexRes.text();
+        const ogTitle = escAttr(`${meta.title}｜雙北市實體活動搜尋器`);
+        const ogDesc = escAttr((meta.summary || `${meta.timeText || ""} · ${meta.venue || ""}`).replace(/\s+/g, " ").slice(0, 140));
+        const hasCustomImg = Boolean(meta.image && String(meta.image).trim());
+        const ogImg = hasCustomImg
+          ? escAttr(`${url.origin}/api/og-image?id=${encodeURIComponent(sharedEventId)}`)
+          : escAttr(`${url.origin}/assets/logo.jpg`);
+        html = html
+          .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${ogTitle}" />`)
+          .replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${ogDesc}" />`)
+          .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${ogImg}" />`);
+        return new Response(html, { headers: indexRes.headers });
+      }
+      return indexRes;
+    }
+
     const assetRes = await env.ASSETS.fetch(request);
     // 若 /events/<id>.html 尚未產出靜態檔（例如剛上架的自主刊登或手動活動），自動導向首頁直開該活動詳情，永不 404
     if (assetRes.status === 404) {
