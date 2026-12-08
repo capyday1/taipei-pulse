@@ -1311,6 +1311,12 @@
     const views = TPStore.incrementEventView(eventId);
     $("detailViewCount").textContent = String(views);
     updateDetailLikeBtn(eventId);
+    const adminEditBtn = $("btnDetailAdminEdit");
+    if (adminEditBtn) {
+      const isAdm = window.TPStore && TPStore.isAdmin(state.user);
+      adminEditBtn.classList.toggle("hidden", !isAdm);
+      if (isAdm) adminEditBtn.href = `./admin.html?edit=${encodeURIComponent(eventId)}`;
+    }
     renderAll();
 
     // 詳情頁廣告位

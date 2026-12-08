@@ -223,6 +223,13 @@
       $("adminWho").textContent = `${user.name} (${user.email})`;
       if (isCloud) await TPSupabase.adminHydrateAll();
       renderActiveTab();
+      // 若從前台點「✏️ Admin 編輯」帶 ?edit=<id> 進來，直接展開該活動編輯視窗
+      try {
+        const editId = new URLSearchParams(window.location.search).get("edit");
+        if (editId && state.allEvents.some((e) => e.id === editId)) {
+          openEditModal(editId);
+        }
+      } catch {}
     } else {
       $("adminLoginGate").classList.remove("hidden");
       $("adminDashboard").classList.add("hidden");
@@ -421,12 +428,22 @@
   }
 
   async function loadBaseEvents() {
+    let featured = [];
     if (window.location.protocol !== "file:") {
       try {
-        const res = await fetch("./data/events.json?t=" + Date.now());
+        const [res, fRes] = await Promise.all([
+          fetch("./data/events.json?t=" + Date.now()),
+          fetch("./data/featured_events.json?t=" + Date.now()).catch(() => null)
+        ]);
+        if (fRes && fRes.ok) {
+          const parsedF = await fRes.json();
+          if (Array.isArray(parsedF)) featured = parsedF;
+        }
         if (res.ok) {
           const db = await res.json();
-          state.rawEvents = db.events || [];
+          const base = db.events || [];
+          const existIds = new Set(base.map((e) => e.id));
+          state.rawEvents = [...featured.filter((f) => !existIds.has(f.id)), ...base];
           return;
         }
       } catch {}
