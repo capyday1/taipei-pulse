@@ -809,20 +809,26 @@ html, body {
 .floating-dock {
   position: fixed;
   left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 30;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 16px);
   gap: 6px;
-  padding: 6px;
+  padding: 5px 6px;
   border-radius: var(--radius-pill);
 }
 .dock-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
   border: 1.5px solid rgba(15, 23, 42, 0.18);
   background: linear-gradient(180deg, #ffffff 0%, #e9eef6 100%);
@@ -1784,21 +1790,24 @@ html, body {
     border-radius: 10px;
   }
   .floating-dock {
-    bottom: 8px;
-    padding: 4px 6px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    padding: 4px 5px;
     gap: 4px;
     border-radius: 999px;
   }
   .dock-btn {
     flex-direction: row !important;
-    padding: 6px 12px !important;
-    gap: 5px !important;
-    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+    padding: 5px 10px !important;
+    gap: 4px !important;
+    font-size: 0.76rem !important;
+    line-height: 1.1 !important;
     min-width: auto !important;
   }
   .dock-btn svg {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
   }
 }
 
