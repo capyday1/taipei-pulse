@@ -1,5 +1,5 @@
 /* 雙北市實體活動搜尋器 (TAIPEI-PULSE) — PWA Service Worker */
-const CACHE_NAME = "tppulse-shell-v1";
+const CACHE_NAME = "tppulse-shell-v2";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const SHELL_ASSETS = [
   "./js/supabase-client.js",
   "./js/app.js",
   "./manifest.json",
+  "./assets/logo.jpg",
   "./assets/icon.svg"
 ];
 

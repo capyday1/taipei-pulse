@@ -262,7 +262,7 @@ foreach ($ev in $events) {
   <meta property="og:url" content="$pageCanonical" />
   $ogImgTag
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg" />
   <link rel="stylesheet" href="../styles/app.css" />
   <script type="application/ld+json">
 $jsonLd
@@ -273,7 +273,7 @@ $jsonLd
   <div class="app-shell static-shell">
     <header class="top-bar glass-panel">
       <a href="../index.html" class="brand" style="text-decoration:none;color:inherit;">
-        <span class="brand-dot"></span>
+        <img class="brand-logo" src="../assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
         <div>
           <span class="brand-title">雙北市實體活動搜尋器</span>
           <p class="brand-sub mono">TAIPEI-PULSE</p>
@@ -356,7 +356,7 @@ if (Test-Path $ArchiveJsonPath) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>$titleEsc（已結束）｜$($siteCfg.shortName)</title>
-  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg" />
   <link rel="stylesheet" href="../styles/app.css" />
 </head>
 <body>
@@ -364,7 +364,7 @@ if (Test-Path $ArchiveJsonPath) {
   <div class="app-shell static-shell">
     <header class="top-bar glass-panel">
       <a href="../index.html" class="brand" style="text-decoration:none;color:inherit;">
-        <span class="brand-dot"></span>
+        <img class="brand-logo" src="../assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
         <div><span class="brand-title">雙北市實體活動搜尋器</span><p class="brand-sub mono">TAIPEI-PULSE</p></div>
       </a>
       <a href="../index.html" class="auth-pill" style="text-decoration:none;">🔍 看最新雙北活動</a>
@@ -499,7 +499,7 @@ foreach ($td in $topicDefs) {
   <div class="app-shell static-shell">
     <header class="top-bar glass-panel">
       <a href="../index.html" class="brand" style="text-decoration:none;color:inherit;">
-        <span class="brand-dot"></span>
+        <img class="brand-logo" src="../assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
         <div>
           <span class="brand-title">雙北市實體活動搜尋器</span>
           <p class="brand-sub mono">TAIPEI-PULSE</p>

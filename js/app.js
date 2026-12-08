@@ -1649,6 +1649,11 @@
     renderDistrictChips();
     renderCategoryChips();
     renderAll();
+    const loader = $("appLoader");
+    if (loader) {
+      loader.classList.add("is-done");
+      setTimeout(() => loader.remove(), 400);
+    }
   }
 
   function syncTransitChipUI() {
@@ -2191,6 +2196,11 @@
     renderDistrictChips();
     renderCategoryChips();
     renderAll();
+    const loader = $("appLoader");
+    if (loader) {
+      loader.classList.add("is-done");
+      setTimeout(() => loader.remove(), 400);
+    }
 
     // 若從外部或好友分享連結帶有 ?event=ID（或 LINE 登入錯誤提示 ?auth_err=），即時處理
     try {

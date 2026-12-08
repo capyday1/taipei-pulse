@@ -11,8 +11,9 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="雙北市實體活動搜尋器｜TAIPEI-PULSE" />
   <meta property="og:description" content="一鍵找台北與新北最熱鬧或最安靜的實體活動：捷運分線篩選、雨天救星、7天氣象預報、Google日曆與互動地圖。" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <meta property="og:image" content="https://taipeipulse.win/assets/logo.jpg" />
+  <link rel="icon" type="image/jpeg" href="./assets/logo.jpg" />
+  <link rel="apple-touch-icon" href="./assets/logo.jpg" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -27,6 +28,18 @@
   <link rel="stylesheet" href="./styles/app.css" />
 </head>
 <body>
+  <!-- 品牌啟動讀取畫面（Logo + 雙北市實體活動搜尋器） -->
+  <div id="appLoader" class="app-loader" role="status" aria-live="polite" aria-label="載入雙北市實體活動搜尋器">
+    <div class="loader-card">
+      <div class="loader-logo-wrap">
+        <img class="loader-logo" src="./assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
+      </div>
+      <div class="loader-title">雙北市實體活動搜尋器</div>
+      <div class="loader-sub mono">TAIPEI-PULSE</div>
+      <div class="loader-bar"><span class="loader-bar-fill"></span></div>
+    </div>
+  </div>
+
   <!-- 柔和未來光暈背景層 -->
   <div class="ambient-bg" aria-hidden="true">
     <span class="orb orb-1"></span>
@@ -38,7 +51,7 @@
     <!-- 頂部極簡玻璃導覽列 -->
     <header class="top-bar glass-panel">
       <div class="brand">
-        <span class="brand-dot"></span>
+        <img class="brand-logo" src="./assets/logo.jpg" alt="雙北市實體活動搜尋器 Logo" />
         <div>
           <h1 class="brand-title">雙北市實體活動搜尋器</h1>
           <p class="brand-sub mono">TAIPEI-PULSE</p>

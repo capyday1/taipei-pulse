@@ -170,6 +170,10 @@ async function handleLineCallback(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // 將舊的 workers.dev 子網域或 www 統一 301 永久轉址至正式主網域，集中 Google SEO 權重
+    if (url.hostname === "taipei-pulse.capyday1.workers.dev" || url.hostname === "www.taipeipulse.win") {
+      return Response.redirect(`https://taipeipulse.win${url.pathname}${url.search}`, 301);
+    }
     if (url.pathname === "/api/auth/line") {
       return handleLineStart(request, env);
     }
