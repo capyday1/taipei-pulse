@@ -3,7 +3,7 @@
   "siteName": "雙北市實體活動搜尋器｜TAIPEI-PULSE",
   "shortName": "雙北市實體活動搜尋器",
   "subtitle": "TAIPEI-PULSE",
-  "siteUrl": "https://example.com",
+  "siteUrl": "https://taipei-pulse.capyday1.workers.dev",
   "contactEmail": "service@example.com",
   "ads": {
     "enabled": true,
