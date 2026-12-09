@@ -98,6 +98,19 @@
               <button class="chip active" data-filter="city" data-val="all" type="button">全部雙北</button>
               <button class="chip" data-filter="city" data-val="台北市" type="button">台北市</button>
               <button class="chip" data-filter="city" data-val="新北市" type="button">新北市</button>
+              <button id="btnToggleFlatMap" class="chip map-toggle-chip" type="button" aria-expanded="false" aria-controls="flatMapPanel">🗺️ 平面熱區圖</button>
+            </div>
+            <!-- 純向量 SVG 雙北平面分區熱點圖（0 外部資源、秒開不卡） -->
+            <div id="flatMapPanel" class="flat-map-panel hidden" aria-label="雙北平面行政區熱點地圖">
+              <div class="flat-map-head">
+                <span class="flat-map-title">🗺️ 點選任一雙北區域，立即篩選該區活動</span>
+                <div class="flat-map-legend mono">
+                  <span><i class="lg-dot lv1"></i>1-5</span>
+                  <span><i class="lg-dot lv2"></i>6-20</span>
+                  <span><i class="lg-dot lv3"></i>21+</span>
+                </div>
+              </div>
+              <div id="taipeiFlatMap" class="flat-map-svg-wrap"></div>
             </div>
             <!-- 行政區動態快選（選取台北市／新北市後自動展開） -->
             <div class="district-row hidden" id="districtRow">

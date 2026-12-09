@@ -34,6 +34,7 @@
     mrtPanelOpen: false,
     spacePanelOpen: false,
     catPanelOpen: false,
+    flatMapOpen: false,
     sort: "crowdDesc",
     visibleCount: 24,
     activeEventId: null,
@@ -1274,10 +1275,80 @@
     } catch {}
   }
 
+  // 純向量 SVG 雙北平面分區熱點圖座標配置（依真實地理方位排布，零外部資源、秒開不卡）
+  const FLAT_MAP_ZONES = [
+    // 北側（淡水／北投／士林／金山萬里）
+    { city: "新北市", dist: "淡水區", label: "淡水", x: 108, y: 20, w: 92, h: 52 },
+    { city: "台北市", dist: "北投區", label: "北投", x: 208, y: 20, w: 92, h: 52 },
+    { city: "台北市", dist: "士林區", label: "士林", x: 308, y: 20, w: 96, h: 52 },
+    { city: "新北市", dist: "瑞芳區", label: "瑞芳", x: 508, y: 50, w: 88, h: 52 },
+    // 中北側（蘆洲／三重／大同／中山／內湖／汐止）
+    { city: "新北市", dist: "蘆洲區", label: "蘆洲", x: 108, y: 80, w: 84, h: 50 },
+    { city: "台北市", dist: "大同區", label: "大同", x: 200, y: 80, w: 84, h: 50 },
+    { city: "台北市", dist: "中山區", label: "中山", x: 292, y: 80, w: 94, h: 50 },
+    { city: "台北市", dist: "內湖區", label: "內湖", x: 394, y: 80, w: 98, h: 50 },
+    { city: "新北市", dist: "汐止區", label: "汐止", x: 500, y: 110, w: 96, h: 50 },
+    // 核心都會帶（新莊／三重／萬華／中正／大安／松山／信義／南港）
+    { city: "新北市", dist: "新莊區", label: "新莊", x: 16,  y: 138, w: 84, h: 54 },
+    { city: "新北市", dist: "三重區", label: "三重", x: 108, y: 138, w: 84, h: 54 },
+    { city: "台北市", dist: "萬華區", label: "萬華", x: 200, y: 138, w: 84, h: 54 },
+    { city: "台北市", dist: "中正區", label: "中正", x: 292, y: 138, w: 94, h: 54 },
+    { city: "台北市", dist: "松山區", label: "松山", x: 394, y: 138, w: 98, h: 54 },
+    { city: "台北市", dist: "南港區", label: "南港", x: 500, y: 168, w: 96, h: 54 },
+    // 中南核心（板橋／永和／大安／信義）
+    { city: "新北市", dist: "板橋區", label: "板橋", x: 108, y: 200, w: 94, h: 54 },
+    { city: "新北市", dist: "永和區", label: "永和", x: 210, y: 200, w: 82, h: 54 },
+    { city: "台北市", dist: "大安區", label: "大安", x: 300, y: 200, w: 92, h: 54 },
+    { city: "台北市", dist: "信義區", label: "信義", x: 400, y: 200, w: 92, h: 54 },
+    // 南側與西南（鶯歌／三峽／土城／中和／文山／新店）
+    { city: "新北市", dist: "鶯歌區", label: "鶯歌", x: 16,  y: 262, w: 84, h: 52 },
+    { city: "新北市", dist: "土城區", label: "土城", x: 108, y: 262, w: 94, h: 52 },
+    { city: "新北市", dist: "中和區", label: "中和", x: 210, y: 262, w: 82, h: 52 },
+    { city: "台北市", dist: "文山區", label: "文山", x: 300, y: 262, w: 92, h: 52 },
+    { city: "新北市", dist: "新店區", label: "新店", x: 400, y: 262, w: 96, h: 52 },
+    { city: "新北市", dist: "三峽區", label: "三峽", x: 16,  y: 322, w: 96, h: 48 }
+  ];
+
+  function renderFlatMap() {
+    const wrap = $("taipeiFlatMap");
+    if (!wrap || !state.flatMapOpen) return;
+    // 計算各區活動數（依目前日期／免費／分類條件，不含地區本身，方便使用者橫向比較哪區最多活動）
+    const distCounts = new Map();
+    for (const ev of state.db.events) {
+      if (state.category !== "all" && ev.category !== state.category) continue;
+      if (state.free && ev.priceType !== "free") continue;
+      if (state.dateFilter !== "all" && !eventCoversDate(ev, state.dateFilter)) continue;
+      if (state.weekend && !isThisWeekend(ev)) continue;
+      if (ev.district) distCounts.set(ev.district, (distCounts.get(ev.district) || 0) + 1);
+    }
+
+    const tiles = FLAT_MAP_ZONES.map((z) => {
+      const cnt = distCounts.get(z.dist) || 0;
+      const heat = cnt >= 21 ? "lv3" : cnt >= 6 ? "lv2" : cnt >= 1 ? "lv1" : "lv0";
+      const isSelected = state.city === z.city && state.district === z.dist;
+      const cityTag = z.city === "台北市" ? "tpe" : "ntpc";
+      return `
+        <g class="map-tile ${heat} ${cityTag} ${isSelected ? "selected" : ""}" data-map-city="${esc(z.city)}" data-map-dist="${esc(z.dist)}" role="button" tabindex="0" aria-label="${esc(z.city + z.dist)} ${cnt} 場活動">
+          <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="12" ry="12" />
+          <text class="tile-name" x="${z.x + z.w / 2}" y="${z.y + z.h / 2 - 4}" text-anchor="middle">${esc(z.label)}</text>
+          <text class="tile-cnt" x="${z.x + z.w / 2}" y="${z.y + z.h / 2 + 14}" text-anchor="middle">${cnt > 0 ? `${cnt} 場` : "—"}</text>
+        </g>`;
+    }).join("");
+
+    wrap.innerHTML = `
+      <svg class="flat-map-svg" viewBox="0 0 612 384" role="img" aria-label="台北市與新北市平面活動熱區地圖">
+        <!-- 淡水河／基隆河極簡裝飾線 -->
+        <path class="map-river" d="M 185 10 Q 198 120 196 220 Q 195 290 212 375" fill="none" />
+        <path class="map-river" d="M 196 95 Q 340 112 595 104" fill="none" />
+        ${tiles}
+      </svg>`;
+  }
+
   function renderAll() {
     const filtered = getFilteredEvents();
     syncFilterStatusUI();
     syncFiltersToUrl();
+    renderFlatMap();
     renderList(filtered);
   }
 
@@ -1764,8 +1835,38 @@
       renderAll();
     });
 
+    $("btnToggleFlatMap").addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.flatMapOpen = !state.flatMapOpen;
+      $("flatMapPanel").classList.toggle("hidden", !state.flatMapOpen);
+      $("btnToggleFlatMap").classList.toggle("active", state.flatMapOpen);
+      $("btnToggleFlatMap").setAttribute("aria-expanded", String(state.flatMapOpen));
+      if (state.flatMapOpen) renderFlatMap();
+    });
+
+    $("taipeiFlatMap").addEventListener("click", (e) => {
+      const tile = e.target.closest("[data-map-dist]");
+      if (!tile) return;
+      const city = tile.dataset.mapCity;
+      const dist = tile.dataset.mapDist;
+      if (state.city === city && state.district === dist) {
+        state.city = "all";
+        state.district = "all";
+        showToast("已切換回全部雙北");
+      } else {
+        state.city = city;
+        state.district = dist;
+        state.hotTop30 = false;
+        showToast(`已篩選「${city}・${dist}」活動 📍`);
+      }
+      state.visibleCount = 24;
+      syncQuickChipUI();
+      renderDistrictChips();
+      renderAll();
+    });
+
     $("quickChips").addEventListener("click", (e) => {
-      if (e.target.closest("#spaceTimeChips")) return;
+      if (e.target.closest("#spaceTimeChips") || e.target.closest("#flatMapPanel") || e.target.closest("#btnToggleFlatMap")) return;
       const btn = e.target.closest(".chip");
       if (!btn) return;
       state.visibleCount = 24;

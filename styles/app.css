@@ -1691,6 +1691,88 @@ html, body {
   }
 }
 
+/* 純向量 SVG 雙北平面分區熱點圖 */
+.flat-map-panel {
+  margin-top: 4px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(248, 251, 255, 0.72);
+  border: 1px solid var(--glass-stroke);
+}
+[data-theme="dark"] .flat-map-panel {
+  background: rgba(15, 23, 42, 0.72);
+}
+.flat-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.flat-map-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+.flat-map-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.flat-map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 4px; }
+.lg-dot.lv1 { background: #dbeafe; border: 1px solid #93c5fd; }
+.lg-dot.lv2 { background: #60a5fa; }
+.lg-dot.lv3 { background: #0052d4; }
+
+.flat-map-svg-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+.flat-map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+.map-river {
+  stroke: rgba(56, 189, 248, 0.35);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.map-tile { cursor: pointer; transition: opacity 0.15s ease; }
+.map-tile rect {
+  stroke-width: 1.5;
+  transition: fill 0.15s ease, stroke 0.15s ease;
+}
+.map-tile.lv0 rect { fill: rgba(226, 232, 240, 0.65); stroke: rgba(148, 163, 184, 0.45); }
+.map-tile.lv1 rect { fill: #dbeafe; stroke: #93c5fd; }
+.map-tile.lv2 rect { fill: #3b82f6; stroke: #1d4ed8; }
+.map-tile.lv3 rect { fill: #0052d4; stroke: #002b7a; }
+[data-theme="dark"] .map-tile.lv0 rect { fill: rgba(30, 41, 59, 0.8); stroke: rgba(100, 116, 139, 0.4); }
+[data-theme="dark"] .map-tile.lv1 rect { fill: rgba(30, 58, 138, 0.65); stroke: #3b82f6; }
+[data-theme="dark"] .map-tile.lv2 rect { fill: #0284c7; stroke: #38bdf8; }
+[data-theme="dark"] .map-tile.lv3 rect { fill: #0ea5e9; stroke: #bae6fd; }
+
+.map-tile .tile-name { font-size: 14px; font-weight: 800; font-family: inherit; fill: #0f172a; }
+.map-tile .tile-cnt  { font-size: 11px; font-weight: 700; font-family: "JetBrains Mono", monospace; fill: #334155; }
+.map-tile.lv2 .tile-name, .map-tile.lv3 .tile-name { fill: #ffffff; }
+.map-tile.lv2 .tile-cnt,  .map-tile.lv3 .tile-cnt  { fill: rgba(255, 255, 255, 0.9); }
+[data-theme="dark"] .map-tile.lv0 .tile-name { fill: #94a3b8; }
+[data-theme="dark"] .map-tile.lv1 .tile-name { fill: #e0f2fe; }
+[data-theme="dark"] .map-tile.lv1 .tile-cnt  { fill: #93c5fd; }
+[data-theme="dark"] .map-tile.lv3 .tile-name, [data-theme="dark"] .map-tile.lv3 .tile-cnt { fill: #031526; }
+
+.map-tile.selected rect {
+  stroke: #f59e0b !important;
+  stroke-width: 3.5 !important;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.65));
+}
+.map-tile:hover { opacity: 0.9; }
+
 /* 頂部「📲 搜索器1秒安裝至手機主畫面」高對比立體膠囊按鈕 */
 .install-app-pill {
   display: inline-flex;
