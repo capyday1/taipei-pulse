@@ -1616,6 +1616,81 @@ html, body {
 }
 .accordion-panel.is-open { display: block; }
 
+/* 明確分區玻璃篩選卡片（地區 / 日期 / 快捷 / 進階 一眼看懂） */
+.filter-board {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.filter-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--glass-stroke);
+}
+.filter-zone:last-child {
+  border-bottom: none;
+  padding-bottom: 5px;
+}
+.zone-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.adv-btn-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adv-btn-grid .accordion-toggle-btn {
+  width: auto;
+  flex: 1 1 130px;
+  max-width: 240px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+}
+.results-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px;
+}
+.results-toolbar .sort-select-wrap {
+  width: auto;
+  min-width: 190px;
+  max-width: 240px;
+  padding: 4px 10px;
+}
+@media (min-width: 680px) {
+  .filter-zone {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .zone-label {
+    width: 66px;
+    padding-top: 7px;
+  }
+}
+
 /* 頂部「📲 搜索器1秒安裝至手機主畫面」高對比立體膠囊按鈕 */
 .install-app-pill {
   display: inline-flex;

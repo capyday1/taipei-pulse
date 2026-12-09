@@ -88,117 +88,141 @@
         <button id="btnClearSearch" class="clear-btn hidden" type="button" aria-label="清除搜尋">✕</button>
       </div>
 
-      <!-- 雙北與核心決策快篩（手機首屏即刻可用） -->
-      <div class="chip-scroller" id="quickChips" role="group" aria-label="快速篩選">
-        <button class="chip active" data-filter="city" data-val="all" type="button">全部雙北</button>
-        <button class="chip" data-filter="city" data-val="台北市" type="button">台北市</button>
-        <button class="chip" data-filter="city" data-val="新北市" type="button">新北市</button>
-        <span class="chip-divider"></span>
-        <button class="chip" data-toggle="hotTop30" type="button">🔥 熱門活動</button>
-        <button class="chip" data-sort-quick="crowdDesc" type="button" title="一鍵把預估人潮最多、最熱鬧的活動排在最前面">🎉 人越多越好</button>
-        <button class="chip" data-sort-quick="crowdAsc" type="button" title="一鍵把人潮最少、安靜好逛的活動排在最前面">🤫 我喜歡安靜</button>
-        <button class="chip" data-toggle="weekend" type="button">本週末</button>
-        <button class="chip" id="btnNearMe" data-action="nearMe" type="button" title="使用手機 GPS 定位，顯示距你最近的活動">🧭 離我最近</button>
-        <button class="chip" data-toggle="rainySavior" type="button" title="室內活動＋離捷運最近優先推薦">☔ 雨天救星</button>
-        <button class="chip" data-toggle="free" type="button">免費入場</button>
-        <button class="chip" data-toggle="endingSoon" type="button" title="7 天內即將結束，把握最後機會">⏳ 即將結束</button>
-        <button class="chip" data-toggle="savedOnly" type="button">★ 我的收藏</button>
-      </div>
-
-      <!-- 自訂日期搜尋（預設今天） -->
-      <div class="date-row">
-        <div class="chip-scroller compact" id="dateChips" role="group" aria-label="活動日期篩選">
-          <label class="date-pick-wrap" id="datePickWrap">
-            <span class="date-prefix">📅 活動日期</span>
-            <input id="dateInput" type="date" aria-label="選擇活動日期" />
-          </label>
-          <button class="chip" data-date="today" type="button">今天</button>
-          <button class="chip" data-date="tomorrow" type="button">明天</button>
-          <button class="chip" data-date="all" type="button">不限日期</button>
+      <!-- 明確分區玻璃篩選卡片（地區 / 日期 / 快捷 一目了然） -->
+      <div class="filter-board glass-panel" id="quickChips" role="region" aria-label="活動篩選條件">
+        <!-- 分區 1：地區 -->
+        <div class="filter-zone">
+          <span class="zone-label">📍 地區</span>
+          <div class="zone-body">
+            <div class="chip-scroller compact" role="group" aria-label="縣市篩選">
+              <button class="chip active" data-filter="city" data-val="all" type="button">全部雙北</button>
+              <button class="chip" data-filter="city" data-val="台北市" type="button">台北市</button>
+              <button class="chip" data-filter="city" data-val="新北市" type="button">新北市</button>
+            </div>
+            <!-- 行政區動態快選（選取台北市／新北市後自動展開） -->
+            <div class="district-row hidden" id="districtRow">
+              <div class="chip-scroller compact" id="districtChips" role="group" aria-label="行政區篩選"></div>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <!-- 行政區動態快選（選取台北市／新北市後自動展開） -->
-      <div class="district-row hidden" id="districtRow">
-        <div class="chip-scroller compact" id="districtChips" role="group" aria-label="行政區篩選"></div>
-      </div>
-
-      <!-- 時段與空間快篩 -->
-      <div class="space-time-row">
-        <div class="chip-scroller compact" id="spaceTimeChips" role="group" aria-label="時段與空間篩選">
-          <button class="chip" data-toggle="daytime" type="button">☀ 日間</button>
-          <button class="chip" data-toggle="nighttime" type="button">☾ 夜間</button>
-          <span class="chip-divider"></span>
-          <button class="chip" data-toggle="indoor" type="button">⌂ 室內</button>
-          <button class="chip" data-toggle="outdoor" type="button">🌿 戶外</button>
+        <!-- 分區 2：日期 -->
+        <div class="filter-zone">
+          <span class="zone-label">📅 日期</span>
+          <div class="zone-body">
+            <div class="chip-scroller compact" id="dateChips" role="group" aria-label="活動日期篩選">
+              <button class="chip" data-date="all" type="button">不限日期</button>
+              <button class="chip" data-date="today" type="button">今天</button>
+              <button class="chip" data-date="tomorrow" type="button">明天</button>
+              <button class="chip" data-toggle="weekend" type="button">本週末</button>
+              <label class="date-pick-wrap" id="datePickWrap">
+                <span class="date-prefix">指定日</span>
+                <input id="dateInput" type="date" aria-label="選擇活動日期" />
+              </label>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <!-- 展開式選單 1：依捷運線分類（點擊才展開） -->
-      <div class="accordion-filter-group">
-        <button id="btnToggleMrtPanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="mrtPanel">
-          <span>🚇 依捷運線分類</span>
-          <span id="mrtFilterBadge" class="adv-badge hidden mono"></span>
-          <span id="mrtChevron" class="adv-chevron">▾</span>
-        </button>
-        <div id="mrtPanel" class="accordion-panel">
-          <div class="chip-scroller compact" id="transitChips" role="group" aria-label="依捷運線分類">
-            <button class="chip active" data-mrt-line="all" type="button">🚇 依捷運線分類（全部）</button>
-            <button class="chip" data-mrt-line="blue" type="button"><span class="mrt-dot mrt-blue"></span>藍線 板南</button>
-            <button class="chip" data-mrt-line="red" type="button"><span class="mrt-dot mrt-red"></span>紅線 淡水信義</button>
-            <button class="chip" data-mrt-line="green" type="button"><span class="mrt-dot mrt-green"></span>綠線 松山新店</button>
-            <button class="chip" data-mrt-line="orange" type="button"><span class="mrt-dot mrt-orange"></span>橘線 中和新蘆</button>
-            <button class="chip" data-mrt-line="brown" type="button"><span class="mrt-dot mrt-brown"></span>棕線 文湖</button>
-            <button class="chip" data-mrt-line="yellow" type="button"><span class="mrt-dot mrt-yellow"></span>黃線 環狀</button>
-            <button class="chip" data-mrt-line="rail" type="button"><span class="mrt-dot mrt-rail"></span>機捷／台鐵</button>
-            <span class="chip-divider"></span>
-            <button class="chip" data-mrt-dist="5" type="button">🚶 5分內超近</button>
-            <button class="chip" data-mrt-dist="10" type="button">🚶 10分內</button>
-            <button class="chip" data-mrt-dist="15" type="button">🚌 15分內</button>
+        <!-- 分區 3：熱門與快捷 -->
+        <div class="filter-zone">
+          <span class="zone-label">⚡ 快捷</span>
+          <div class="zone-body">
+            <div class="chip-scroller compact" role="group" aria-label="快捷篩選">
+              <button class="chip" data-toggle="hotTop30" type="button">🔥 熱門活動</button>
+              <button class="chip" data-sort-quick="crowdDesc" type="button" title="一鍵把預估人潮最多、最熱鬧的活動排在最前面">🎉 人越多越好</button>
+              <button class="chip" data-sort-quick="crowdAsc" type="button" title="一鍵把人潮最少、安靜好逛的活動排在最前面">🤫 我喜歡安靜</button>
+              <button class="chip" id="btnNearMe" data-action="nearMe" type="button" title="使用手機 GPS 定位，顯示距你最近的活動">🧭 離我最近</button>
+              <button class="chip" data-toggle="rainySavior" type="button" title="室內活動＋離捷運最近優先推薦">☔ 雨天救星</button>
+              <button class="chip" data-toggle="free" type="button">免費入場</button>
+              <button class="chip" data-toggle="endingSoon" type="button" title="7 天內即將結束，把握最後機會">⏳ 即將結束</button>
+              <button class="chip" data-toggle="savedOnly" type="button">★ 我的收藏</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分區 4：進階展開選單（預設收合，點哪區展開哪區） -->
+        <div class="filter-zone">
+          <span class="zone-label">🎛️ 進階</span>
+          <div class="zone-body">
+            <div class="adv-btn-grid">
+              <button id="btnToggleMrtPanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="mrtPanel">
+                <span>🚇 依捷運線</span>
+                <span id="mrtFilterBadge" class="adv-badge hidden mono"></span>
+                <span id="mrtChevron" class="adv-chevron">▾</span>
+              </button>
+              <button id="btnToggleSpacePanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="spacePanel">
+                <span>☀️ 時段／室內外</span>
+                <span id="spaceFilterBadge" class="adv-badge hidden mono"></span>
+                <span id="spaceChevron" class="adv-chevron">▾</span>
+              </button>
+              <button id="btnToggleCatPanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="catPanel">
+                <span>🎨 活動類型</span>
+                <span id="catFilterBadge" class="adv-badge hidden mono"></span>
+                <span id="catChevron" class="adv-chevron">▾</span>
+              </button>
+            </div>
+
+            <!-- 展開區 1：依捷運線分類 -->
+            <div id="mrtPanel" class="accordion-panel">
+              <div class="chip-scroller compact" id="transitChips" role="group" aria-label="依捷運線分類">
+                <button class="chip active" data-mrt-line="all" type="button">🚇 不限路線</button>
+                <button class="chip" data-mrt-line="blue" type="button"><span class="mrt-dot mrt-blue"></span>藍線 板南</button>
+                <button class="chip" data-mrt-line="red" type="button"><span class="mrt-dot mrt-red"></span>紅線 淡水信義</button>
+                <button class="chip" data-mrt-line="green" type="button"><span class="mrt-dot mrt-green"></span>綠線 松山新店</button>
+                <button class="chip" data-mrt-line="orange" type="button"><span class="mrt-dot mrt-orange"></span>橘線 中和新蘆</button>
+                <button class="chip" data-mrt-line="brown" type="button"><span class="mrt-dot mrt-brown"></span>棕線 文湖</button>
+                <button class="chip" data-mrt-line="yellow" type="button"><span class="mrt-dot mrt-yellow"></span>黃線 環狀</button>
+                <button class="chip" data-mrt-line="rail" type="button"><span class="mrt-dot mrt-rail"></span>機捷／台鐵</button>
+                <span class="chip-divider"></span>
+                <button class="chip" data-mrt-dist="5" type="button">🚶 5分內超近</button>
+                <button class="chip" data-mrt-dist="10" type="button">🚶 10分內</button>
+                <button class="chip" data-mrt-dist="15" type="button">🚌 15分內</button>
+              </div>
+            </div>
+
+            <!-- 展開區 2：時段與室內外 -->
+            <div id="spacePanel" class="accordion-panel">
+              <div class="chip-scroller compact" id="spaceTimeChips" role="group" aria-label="時段與空間篩選">
+                <button class="chip" data-toggle="daytime" type="button">☀ 日間</button>
+                <button class="chip" data-toggle="nighttime" type="button">☾ 夜間</button>
+                <span class="chip-divider"></span>
+                <button class="chip" data-toggle="indoor" type="button">⌂ 室內</button>
+                <button class="chip" data-toggle="outdoor" type="button">🌿 戶外</button>
+              </div>
+            </div>
+
+            <!-- 展開區 3：依活動類型分類（排最後） -->
+            <div id="catPanel" class="accordion-panel">
+              <div class="chip-scroller compact" id="categoryChips" role="group" aria-label="依活動類型分類"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 展開式選單 2：依活動類型分類（排在最後，點擊才展開） -->
-      <div class="accordion-filter-group">
-        <button id="btnToggleCatPanel" class="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="catPanel">
-          <span>🎨 依活動類型分類</span>
-          <span id="catFilterBadge" class="adv-badge hidden mono"></span>
-          <span id="catChevron" class="adv-chevron">▾</span>
-        </button>
-        <div id="catPanel" class="accordion-panel">
-          <div class="chip-scroller compact" id="categoryChips" role="group" aria-label="依活動類型分類"></div>
+      <!-- 結果摘要＋排序列（合併精簡為一列） -->
+      <div class="results-toolbar">
+        <div class="stats-left">
+          <span id="resultCount" class="mono">0 場活動</span>
+          <button id="btnClearAllFilters" class="btn-reset-pill hidden" type="button">↺ 清除條件</button>
+          <button id="btnShareFilters" class="btn-share-filter-pill hidden" type="button" title="複製目前篩選條件網址分享給朋友">🔗 分享</button>
+          <span id="lastUpdatedLabel" class="mono muted" style="font-size:0.72rem;">尚未同步</span>
         </div>
-      </div>
-
-      <!-- 排序下拉選單獨立一列 -->
-      <div class="sort-row">
         <label class="sort-select-wrap" aria-label="排序方式">
           <span class="sort-prefix">排序</span>
           <select id="sortSelect">
-            <option value="crowdDesc" selected>🔥 最熱鬧優先（人潮多→少）</option>
-            <option value="crowdAsc">🤫 最安靜優先（人潮少→多）</option>
-            <option value="nearestMe">🧭 離我最近優先（GPS 定位）</option>
-            <option value="nearestMrt">🚇 離捷運最近優先（交通最方便）</option>
-            <option value="mostLiked">❤️ 最多人喜歡（喜歡人數）</option>
-            <option value="mostViewed">👁 最多人觀看（觀看數）</option>
-            <option value="featured">智慧推薦（倒數／短期＋主視覺）</option>
-            <option value="soonest">倒數＆近期優先（長展期墊後）</option>
+            <option value="crowdDesc" selected>🔥 最熱鬧優先</option>
+            <option value="crowdAsc">🤫 最安靜優先</option>
+            <option value="nearestMe">🧭 離我最近（GPS）</option>
+            <option value="nearestMrt">🚇 離捷運最近</option>
+            <option value="mostLiked">❤️ 最多人喜歡</option>
+            <option value="mostViewed">👁 最多人觀看</option>
+            <option value="featured">智慧推薦</option>
+            <option value="soonest">倒數＆近期優先</option>
             <option value="newest">最新收錄</option>
             <option value="freeFirst">免費優先</option>
             <option value="mostDiscussed">討論最熱</option>
           </select>
         </label>
-      </div>
-
-      <!-- 狀態摘要儀表列＋一鍵清除與分享篩選 -->
-      <div class="stats-ribbon">
-        <div class="stats-left">
-          <span id="resultCount" class="mono">0 場活動</span>
-          <button id="btnClearAllFilters" class="btn-reset-pill hidden" type="button">↺ 清除條件</button>
-          <button id="btnShareFilters" class="btn-share-filter-pill hidden" type="button" title="複製目前篩選條件網址分享給朋友">🔗 分享此篩選</button>
-        </div>
-        <span id="lastUpdatedLabel" class="mono muted">尚未同步</span>
       </div>
     </section>
 

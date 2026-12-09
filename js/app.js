@@ -32,6 +32,7 @@
     savedOnly: false,
     userPos: null, // { lat, lng } GPS 定位
     mrtPanelOpen: false,
+    spacePanelOpen: false,
     catPanelOpen: false,
     sort: "crowdDesc",
     visibleCount: 24,
@@ -1172,6 +1173,19 @@
     }
     const catBtn = $("btnToggleCatPanel");
     if (catBtn) catBtn.classList.toggle("has-active", state.category !== "all");
+
+    const spaceParts = [];
+    if (state.daytime) spaceParts.push("日間");
+    if (state.nighttime) spaceParts.push("夜間");
+    if (state.indoor) spaceParts.push("室內");
+    if (state.outdoor) spaceParts.push("戶外");
+    const spaceBadge = $("spaceFilterBadge");
+    if (spaceBadge) {
+      spaceBadge.classList.toggle("hidden", spaceParts.length === 0);
+      spaceBadge.textContent = spaceParts.join("·");
+    }
+    const spaceBtn = $("btnToggleSpacePanel");
+    if (spaceBtn) spaceBtn.classList.toggle("has-active", spaceParts.length > 0);
   }
 
   function syncFiltersToUrl() {
@@ -1244,6 +1258,12 @@
         $("mrtPanel").classList.add("is-open");
         $("btnToggleMrtPanel").setAttribute("aria-expanded", "true");
         $("mrtChevron").textContent = "▴";
+      }
+      if (state.daytime || state.nighttime || state.indoor || state.outdoor) {
+        state.spacePanelOpen = true;
+        $("spacePanel").classList.add("is-open");
+        $("btnToggleSpacePanel").setAttribute("aria-expanded", "true");
+        $("spaceChevron").textContent = "▴";
       }
       if (state.category !== "all") {
         state.catPanelOpen = true;
@@ -1745,6 +1765,7 @@
     });
 
     $("quickChips").addEventListener("click", (e) => {
+      if (e.target.closest("#spaceTimeChips")) return;
       const btn = e.target.closest(".chip");
       if (!btn) return;
       state.visibleCount = 24;
@@ -1839,6 +1860,13 @@
       $("mrtPanel").classList.toggle("is-open", state.mrtPanelOpen);
       $("btnToggleMrtPanel").setAttribute("aria-expanded", String(state.mrtPanelOpen));
       $("mrtChevron").textContent = state.mrtPanelOpen ? "▴" : "▾";
+    });
+
+    $("btnToggleSpacePanel").addEventListener("click", () => {
+      state.spacePanelOpen = !state.spacePanelOpen;
+      $("spacePanel").classList.toggle("is-open", state.spacePanelOpen);
+      $("btnToggleSpacePanel").setAttribute("aria-expanded", String(state.spacePanelOpen));
+      $("spaceChevron").textContent = state.spacePanelOpen ? "▴" : "▾";
     });
 
     $("btnToggleCatPanel").addEventListener("click", () => {
