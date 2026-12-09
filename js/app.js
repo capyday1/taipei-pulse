@@ -1012,7 +1012,7 @@
         ? `<span class="crowd-chip lv-${crowd.level} mono" title="${esc(crowd.detailText)}">${esc(crowd.shortText)}</span>`
         : "";
       const userKm = getUserDistKm(ev);
-      const userDistPill = userKm !== null ? `<span class="user-dist-pill mono">🧭 ${esc(formatUserDist(userKm))}</span>` : "";
+      const userDistPill = userKm !== null ? `<span class="user-dist-pill mono">🗺️🧍 ${esc(formatUserDist(userKm))}</span>` : "";
       const mrtLineHtml = mrt ? `<div class="card-meta-line muted mono"><span class="mrt-line-dots">${mrt.dotsHtml}</span>${esc(mrt.shortText)}</div>` : "";
       const attrRowHtml = `
         <div class="attr-row">
@@ -1435,7 +1435,7 @@
     $("detailCrowd").closest(".meta-item").classList.toggle("hidden", !crowdInfo.detailText);
     $("detailPlace").textContent = [ev.venue, ev.address].filter(Boolean).join(" — ");
     const uKm = getUserDistKm(ev);
-    const uDistNote = uKm !== null ? ` ｜ 🧭 ${formatUserDist(uKm)}` : "";
+    const uDistNote = uKm !== null ? ` ｜ 🗺️🧍 ${formatUserDist(uKm)}` : "";
     $("detailMrt").textContent = (mrt ? mrt.detailText : "建議點擊 Google Maps 查看公車／轉乘路線") + uDistNote;
     $("detailOrganizer").textContent = ev.organizer || "依官網公告";
     $("detailSource").textContent = ev.sourceName || ev.sourceId || "公開活動來源";
