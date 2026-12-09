@@ -1841,6 +1841,8 @@
       $("flatMapPanel").classList.toggle("hidden", !state.flatMapOpen);
       $("btnToggleFlatMap").classList.toggle("active", state.flatMapOpen);
       $("btnToggleFlatMap").setAttribute("aria-expanded", String(state.flatMapOpen));
+      const dMap = $("dockFlatMap");
+      if (dMap) dMap.classList.toggle("active", state.flatMapOpen);
       if (state.flatMapOpen) renderFlatMap();
     });
 
@@ -2060,6 +2062,21 @@
       syncQuickChipUI();
       setView();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    $("dockFlatMap").addEventListener("click", () => {
+      if (state.flatMapOpen && window.scrollY < 160) {
+        state.flatMapOpen = false;
+      } else {
+        state.flatMapOpen = true;
+      }
+      $("flatMapPanel").classList.toggle("hidden", !state.flatMapOpen);
+      $("btnToggleFlatMap").classList.toggle("active", state.flatMapOpen);
+      $("btnToggleFlatMap").setAttribute("aria-expanded", String(state.flatMapOpen));
+      $("dockFlatMap").classList.toggle("active", state.flatMapOpen);
+      if (state.flatMapOpen) {
+        renderFlatMap();
+        $("flatMapPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     });
     $("dockSaved").addEventListener("click", () => {
       openSavedOnlyView();
